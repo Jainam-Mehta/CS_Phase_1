@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -39,6 +40,7 @@ type CombinedAlert = ActivityLog | SensorAlert;
 
 const FarmerAlertsAndInsights: React.FC = () => {
   const { user } = useAuthStore();
+  const { t } = useLanguageStore();
   const [alerts, setAlerts] = useState<CombinedAlert[]>([]);
   const [loading, setLoading] = useState(false);
   const [farmerProfile, setFarmerProfile] = useState<any>(null);
@@ -292,25 +294,25 @@ const FarmerAlertsAndInsights: React.FC = () => {
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2.5 sm:gap-3">
           <Bell className="w-8 h-8" />
-          Alerts & Insights
+          {t('farmerAlerts.title', 'Alerts & Insights')}
         </h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">
-          Your sensor alerts, activity history, and important notifications
+          {t('farmerAlerts.subtitle', 'Your sensor alerts, activity history, and important notifications')}
         </p>
       </div>
 
       <Card variant="default">
         <CardHeader>
-          <CardTitle>Recent Alerts & Activity</CardTitle>
+          <CardTitle>{t('farmerAlerts.recentAlerts', 'Recent Alerts & Activity')}</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="text-center py-8 text-gray-500">Loading alerts...</div>
+            <div className="text-center py-8 text-gray-500">{t('farmerAlerts.loadingAlerts', 'Loading alerts...')}</div>
           ) : alerts.length === 0 ? (
             <div className="text-center py-12">
               <Bell className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
               <p className="text-gray-500 dark:text-gray-400 text-sm">
-                No alerts or activity yet. Sensor alerts and room requests will appear here.
+                {t('farmerAlerts.noAlerts', 'No alerts or activity yet. Sensor alerts and room requests will appear here.')}
               </p>
             </div>
           ) : (
@@ -334,7 +336,7 @@ const FarmerAlertsAndInsights: React.FC = () => {
                             {alert.title}
                             {alert.type === 'sensor_alert' && (alert as SensorAlert).acknowledged && (
                               <span className="ml-2 inline-block px-2 py-1 text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 rounded">
-                                Acknowledged
+                                {t('farmerAlerts.acknowledged', 'Acknowledged')}
                               </span>
                             )}
                           </h3>
@@ -347,7 +349,7 @@ const FarmerAlertsAndInsights: React.FC = () => {
                       <div className="flex flex-wrap gap-2 sm:gap-3 mt-3 text-xs">
                         {alert.type === 'log' && (alert as ActivityLog).site_name && (
                           <div className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[11px] sm:text-xs bg-white dark:bg-slate-700/50 rounded-full border border-gray-200 dark:border-slate-600">
-                            <span className="text-gray-500 dark:text-gray-400">Site:</span>
+                            <span className="text-gray-500 dark:text-gray-400">{t('farmerAlerts.siteLabel', 'Site:')}</span>
                             <span className="font-medium text-gray-900 dark:text-white">
                               {(alert as ActivityLog).site_name}
                             </span>
@@ -355,7 +357,7 @@ const FarmerAlertsAndInsights: React.FC = () => {
                         )}
                         {alert.room_code && (
                           <div className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[11px] sm:text-xs bg-white dark:bg-slate-700/50 rounded-full border border-gray-200 dark:border-slate-600">
-                            <span className="text-gray-500 dark:text-gray-400">Room:</span>
+                            <span className="text-gray-500 dark:text-gray-400">{t('farmerAlerts.roomLabel', 'Room:')}</span>
                             <span className="font-mono font-semibold text-gray-900 dark:text-white">
                               {alert.room_code}
                             </span>
@@ -372,7 +374,7 @@ const FarmerAlertsAndInsights: React.FC = () => {
                             className="inline-flex items-center gap-1 px-3 py-1 text-[11px] sm:text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 rounded-full border border-blue-300 dark:border-blue-700 hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors"
                           >
                             <CheckCircle className="w-3 h-3" />
-                            Acknowledge
+                            {t('farmerAlerts.acknowledge', 'Acknowledge')}
                           </button>
                         )}
                       </div>

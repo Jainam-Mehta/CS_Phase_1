@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useEffect, useState } from 'react';
 import { Bell, AlertCircle, Clock, CheckCircle, X, TrendingUp, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -33,6 +34,7 @@ interface ActivityLog {
 
 const OwnerAlerts: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLanguageStore();
   const { user } = useAuthStore();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
@@ -309,25 +311,25 @@ const OwnerAlerts: React.FC = () => {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-            All Sites Activity
+            {t('ownerAlerts.title', 'All Sites Activity')}
           </h1>
           <p className="text-slate-500 dark:text-slate-400 mt-2">
-            Review incidents, warnings, and maintenance notifications across all your sites.
+            {t('ownerAlerts.subtitle', 'Review incidents, warnings, and maintenance notifications across all your sites.')}
           </p>
         </div>
         <button 
           onClick={() => navigate('/owner/settings')}
           className="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg font-medium shadow-sm transition-colors"
         >
-          Notification Settings
+          {t('ownerAlerts.notificationSettings', 'Notification Settings')}
         </button>
       </div>
 
       {!user?.id ? (
         <div className="flex flex-col items-center justify-center p-12 text-center h-[calc(100vh-200px)]">
-          <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">Not Authenticated</h3>
+          <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">{t('ownerAlerts.notAuthenticated', 'Not Authenticated')}</h3>
           <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-            Please log in to view alerts and activity.
+            {t('ownerAlerts.loginToView', 'Please log in to view alerts and activity.')}
           </p>
         </div>
       ) : (
@@ -338,9 +340,9 @@ const OwnerAlerts: React.FC = () => {
                 <AlertCircle className="w-6 h-6 text-red-600 dark:text-red-400" />
               </div>
               <div>
-                <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Critical Alerts</h3>
+                <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('ownerAlerts.criticalAlerts', 'Critical Alerts')}</h3>
                 <p className="text-3xl font-bold text-slate-900 dark:text-white">{criticalCount}</p>
-                <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">{criticalSolved} Solved</p>
+                <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">{criticalSolved} {t('ownerAlerts.solved', 'Solved')}</p>
               </div>
             </div>
 
@@ -349,9 +351,9 @@ const OwnerAlerts: React.FC = () => {
                 <Clock className="w-6 h-6 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
-                <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Unresolved Warnings</h3>
+                <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('ownerAlerts.unresolvedWarnings', 'Unresolved Warnings')}</h3>
                 <p className="text-3xl font-bold text-slate-900 dark:text-white">{warningCount}</p>
-                <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">Needs Attention</p>
+                <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">{t('ownerAlerts.needsAttention', 'Needs Attention')}</p>
               </div>
             </div>
 
@@ -360,16 +362,16 @@ const OwnerAlerts: React.FC = () => {
                 <Bell className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               </div>
               <div>
-                <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Information Logs</h3>
+                <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('ownerAlerts.informationLogs', 'Information Logs')}</h3>
                 <p className="text-3xl font-bold text-slate-900 dark:text-white">{infoCount}</p>
-                <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">System Updates</p>
+                <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">{t('ownerAlerts.systemUpdates', 'System Updates')}</p>
               </div>
             </div>
           </div>
 
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700">
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Recent Activity & Alerts</h2>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t('ownerAlerts.recentActivityAlerts', 'Recent Activity & Alerts')}</h2>
             </div>
             
             {loading ? (
@@ -381,9 +383,9 @@ const OwnerAlerts: React.FC = () => {
                 <div className="w-16 h-16 bg-slate-50 dark:bg-slate-900 rounded-full flex items-center justify-center mb-4">
                   <Bell className="w-8 h-8 text-slate-400" />
                 </div>
-                <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">No alerts or activity yet</h3>
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">{t('ownerAlerts.noAlertsActivity', 'No alerts or activity yet')}</h3>
                 <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                  You'll see system alerts, warnings, and activity logs here when they occur.
+                  {t('ownerAlerts.noAlertsDesc', "You'll see system alerts, warnings, and activity logs here when they occur.")}
                 </p>
               </div>
             ) : (

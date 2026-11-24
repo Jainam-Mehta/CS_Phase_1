@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -17,6 +18,7 @@ interface Notification {
 }
 
 const Notifications: React.FC = () => {
+  const { t } = useLanguageStore();
   const [notifications, setNotifications] = useState<Notification[]>([
     {
       id: '1',
@@ -121,22 +123,22 @@ const Notifications: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-            Notifications
+            {t('notifications.title', 'Notifications')}
           </h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
-            {unreadCount} unread notification{unreadCount !== 1 ? 's' : ''}
+            {unreadCount} {unreadCount === 1 ? t('notifications.unreadNotifications', 'unread notification') : t('notifications.unreadNotificationsPlural', 'unread notifications')}
           </p>
         </div>
         <div className="flex gap-2">
           {unreadCount > 0 && (
             <Button variant="outline" onClick={markAllAsRead}>
               <CheckCheck className="h-4 w-4 mr-2" />
-              Mark All Read
+              {t('notifications.markAllRead', 'Mark All Read')}
             </Button>
           )}
           <Button variant="outline" onClick={() => setShowSettings(!showSettings)}>
             <Settings className="h-4 w-4 mr-2" />
-            {showSettings ? 'Hide' : 'Show'} Settings
+            {showSettings ? t('notifications.hideSettings', 'Hide Settings') : t('notifications.showSettings', 'Show Settings')}
           </Button>
         </div>
       </div>
@@ -144,14 +146,14 @@ const Notifications: React.FC = () => {
       {showSettings && (
         <Card variant="default">
           <CardHeader>
-            <CardTitle>Notification Preferences</CardTitle>
+            <CardTitle>{t('notifications.preferences', 'Notification Preferences')}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium text-gray-900 dark:text-gray-100">Market Updates</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Receive price changes and market trends</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{t('notifications.marketUpdates', 'Market Updates')}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('notifications.marketUpdatesDesc', 'Receive price changes and market trends')}</p>
                 </div>
                 <button
                   onClick={() => setMarketUpdates(!marketUpdates)}
@@ -168,8 +170,8 @@ const Notifications: React.FC = () => {
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium text-gray-900 dark:text-gray-100">Door Alerts</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Get notified when storage door is left open</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{t('notifications.doorAlerts', 'Door Alerts')}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('notifications.doorAlertsDesc', 'Get notified when storage door is left open')}</p>
                 </div>
                 <button
                   onClick={() => setDoorAlerts(!doorAlerts)}
@@ -186,8 +188,8 @@ const Notifications: React.FC = () => {
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium text-gray-900 dark:text-gray-100">Reports</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Receive notifications when reports are ready</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{t('notifications.reports', 'Reports')}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('notifications.reportsDesc', 'Receive notifications when reports are ready')}</p>
                 </div>
                 <button
                   onClick={() => setReports(!reports)}
@@ -204,8 +206,8 @@ const Notifications: React.FC = () => {
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium text-gray-900 dark:text-gray-100">AI Recommendations</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Receive AI-powered insights and suggestions</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{t('notifications.aiRecommendations', 'AI Recommendations')}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('notifications.aiRecommendationsDesc', 'Receive AI-powered insights and suggestions')}</p>
                 </div>
                 <button
                   onClick={() => setAiRecommendations(!aiRecommendations)}
@@ -222,8 +224,8 @@ const Notifications: React.FC = () => {
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium text-gray-900 dark:text-gray-100">Email Notifications</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Receive notifications via email</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{t('notifications.emailNotifications', 'Email Notifications')}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('notifications.emailNotificationsDesc', 'Receive notifications via email')}</p>
                 </div>
                 <button
                   onClick={() => setEmailNotifications(!emailNotifications)}
@@ -240,8 +242,8 @@ const Notifications: React.FC = () => {
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium text-gray-900 dark:text-gray-100">Push Notifications</p>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">Receive push notifications on your device</p>
+                  <p className="font-medium text-gray-900 dark:text-gray-100">{t('notifications.pushNotifications', 'Push Notifications')}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{t('notifications.pushNotificationsDesc', 'Receive push notifications on your device')}</p>
                 </div>
                 <button
                   onClick={() => setPushNotifications(!pushNotifications)}
@@ -291,7 +293,7 @@ const Notifications: React.FC = () => {
                       <div className="flex items-center gap-2">
                         {getPriorityBadge(notification.priority)}
                         {!notification.read && (
-                          <Badge variant="error" size="sm">New</Badge>
+                          <Badge variant="error" size="sm">{t('notifications.new', 'New')}</Badge>
                         )}
                       </div>
                     </div>
@@ -308,7 +310,7 @@ const Notifications: React.FC = () => {
                           size="sm"
                           onClick={() => markAsRead(notification.id)}
                         >
-                          Mark as Read
+                          {t('notifications.markAsRead', 'Mark as Read')}
                         </Button>
                       )}
                     </div>
