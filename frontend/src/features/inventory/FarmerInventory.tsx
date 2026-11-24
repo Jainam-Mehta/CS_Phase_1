@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useFarmerStore } from '../../stores/useFarmerStore';
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import { supabase } from '../../lib/supabase';
 import { Card, CardContent } from '../../components/ui/Card';
 import { Package, PackageOpen, Plus, X, Loader2, AlertTriangle, TrendingUp } from 'lucide-react';
@@ -10,6 +11,7 @@ import { generateCrateCode } from '../../utils/crateCodeGenerator';
 const FarmerInventory: React.FC = () => {
   const { user } = useAuthStore();
   const { activeRoomId, setActiveRoomId } = useFarmerStore();
+  const { t } = useLanguageStore();
   
   const [profileId, setProfileId] = useState<string | null>(null);
   const [batches, setBatches] = useState<any[]>([]);
@@ -246,13 +248,17 @@ const FarmerInventory: React.FC = () => {
                     });
                  }
                  
-                 // Add room to site
+                 // Add room to site (DEDUPLICATE by room_id)
                  const site = siteMap.get(siteId);
                  if (site) {
-                    site.rooms.push({
-                      id: log.room_id,
-                      name: roomName
-                    });
+                    // Check if room already exists in this site
+                    const roomExists = site.rooms.some((r: any) => r.id === log.room_id);
+                    if (!roomExists) {
+                      site.rooms.push({
+                        id: log.room_id,
+                        name: roomName
+                      });
+                    }
                  }
                  
                  // Global room map for display
@@ -354,16 +360,16 @@ const FarmerInventory: React.FC = () => {
       try {
         console.log('🔍 [FarmerInventory] Fetching products for room:', roomId, 'farmer:', profileId);
         
-        // Step 1: Get the farmer_room_access record for this room
-        const { data: accessData, error: accessErr } = await supabase
+        // Step 1: Get ALL farmer_room_access records for this room (not just one)
+        // This is needed because "Add More Products" creates separate requests
+        const { data: accessDataList, error: accessErr } = await supabase
           .from('farmer_room_access')
           .select('id, status')
           .eq('farmer_id', profileId)
           .eq('room_id', roomId)
-          .eq('status', 'Approved')
-          .maybeSingle();
+          .eq('status', 'Approved');
 
-        console.log('📋 [FarmerInventory] farmer_room_access query result:', { accessData, accessErr });
+        console.log('📋 [FarmerInventory] farmer_room_access query result:', { accessDataList, accessErr });
 
         if (accessErr) {
           console.error('❌ Error querying farmer_room_access:', accessErr);
@@ -371,21 +377,21 @@ const FarmerInventory: React.FC = () => {
           return;
         }
 
-        if (!accessData) {
-          console.warn('⚠️ No Approved farmer_room_access record found for this room');
+        if (!accessDataList || accessDataList.length === 0) {
+          console.warn('⚠️ No Approved farmer_room_access records found for this room');
           setApprovedProducts([]);
           return;
         }
 
-        const accessId = accessData.id;
-        console.log('✅ Found Approved access record with ID:', accessId);
+        const accessIds = accessDataList.map((a: any) => a.id);
+        console.log('✅ Found Approved access records with IDs:', accessIds);
 
-        // Step 2: Get product_ids from farmer_batch_products
-        console.log('🔎 [FarmerInventory] Querying farmer_batch_products for access_id:', accessId);
+        // Step 2: Get product_ids from farmer_batch_products for ALL access records
+        console.log('🔎 [FarmerInventory] Querying farmer_batch_products for access_ids:', accessIds);
         const { data: batchProducts, error: batchErr } = await supabase
           .from('farmer_batch_products')
           .select('product_id', { count: 'exact' })
-          .eq('farmer_room_access_id', accessId);
+          .in('farmer_room_access_id', accessIds);
 
         console.log('📊 [FarmerInventory] farmer_batch_products query result:', { 
           count: batchProducts?.length, 
@@ -405,8 +411,8 @@ const FarmerInventory: React.FC = () => {
           return;
         }
 
-        // Step 3: Extract product IDs and fetch product names
-        const productIds = batchProducts.map((bp: any) => bp.product_id).filter(Boolean);
+        // Step 3: Extract unique product IDs and fetch product names
+        const productIds = [...new Set(batchProducts.map((bp: any) => bp.product_id).filter(Boolean))];
         console.log('🆔 Product IDs to fetch:', productIds);
 
         if (productIds.length === 0) {
@@ -435,7 +441,7 @@ const FarmerInventory: React.FC = () => {
           .map((p: any) => p.name)
           .filter(Boolean);
         
-        console.log('✅ [FarmerInventory] Product names found:', productNames);
+        console.log('✅ [FarmerInventory] Product names found (merged from all requests):', productNames);
         setApprovedProducts(productNames);
       } catch (err) {
         console.error('❌ [FarmerInventory] Unexpected error:', err);
@@ -451,19 +457,19 @@ const FarmerInventory: React.FC = () => {
       console.log('📝 [FarmerInventory] handleAddInventory called');
 
       if (!targetRoom || !targetProduct || !qty || !harvestDate) {
-          setSubmitError('Please complete all required fields.');
+          setSubmitError(t('farmerInventory.validation.completeRequired', 'Please complete all required fields.'));
           console.warn('❌ Missing fields:', { targetRoom, targetProduct, qty, harvestDate });
           return;
       }
       
       // Validate crate code if using existing code
       if (hasExistingCode && !manualCrateCode.trim()) {
-          setSubmitError('Please enter the crate code.');
+          setSubmitError(t('farmerInventory.validation.enterCrateCode', 'Please enter the crate code.'));
           return;
       }
       
       if (hasExistingCode && !/^[0-9][A-Z]$/.test(manualCrateCode.trim())) {
-          setSubmitError('Invalid crate code format. Use format like 3K, 0A, 9Z');
+          setSubmitError(t('farmerInventory.validation.invalidCrateFormat', 'Invalid crate code format. Use format like 3K, 0A, 9Z'));
           return;
       }
 
@@ -701,7 +707,7 @@ const FarmerInventory: React.FC = () => {
 
       } catch (err: any) {
           console.error('❌ Inventory creation error:', err);
-          setSubmitError(err.message || 'Failed to add inventory.');
+          setSubmitError(err.message || t('farmerInventory.validation.failedToAdd', 'Failed to add inventory.'));
       } finally {
           setSubmitting(false);
       }
@@ -717,16 +723,16 @@ const FarmerInventory: React.FC = () => {
          <div className="flex items-center gap-3">
              <PackageOpen className="w-8 h-8 text-primary-500 shrink-0" />
              <div>
-               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Inventory Management</h1>
+               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{t('farmerInventory.title', 'Inventory Management')}</h1>
              </div>
          </div>
          <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 w-full sm:w-auto">
            <button onClick={() => setIsModalOpen(true)} className="flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm bg-primary-600 text-white font-bold rounded-lg hover:bg-primary-700 shadow-xl shadow-primary-500/20 transform hover:-translate-y-0.5 transition-all">
-               <Plus className="w-4 h-4 sm:w-5 sm:h-5"/> Add Inventory
+               <Plus className="w-4 h-4 sm:w-5 sm:h-5"/> {t('farmerInventory.addInventory', 'Add Inventory')}
            </button>
            
            <button onClick={() => setIsQRScannerOpen(true)} className="flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 shadow-xl shadow-purple-500/20 transform hover:-translate-y-0.5 transition-all">
-               <Package className="w-4 h-4 sm:w-5 sm:h-5"/> Scan Products
+               <Package className="w-4 h-4 sm:w-5 sm:h-5"/> {t('farmerInventory.scanProducts', 'Scan Products')}
            </button>
          </div>
       </div>
@@ -741,7 +747,7 @@ const FarmerInventory: React.FC = () => {
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-                  💡 Product Storage Insights
+                  💡 {t('farmerInventory.storageInsights', 'Product Storage Insights')}
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-300 mb-4">
                   You can safely store <strong>{compatibleProducts.total_compatible} compatible products</strong> in this room with <strong>{compatibleProducts.products_in_room[0]?.name}</strong>. These have overlapping temperature and humidity requirements.
@@ -773,7 +779,7 @@ const FarmerInventory: React.FC = () => {
                   onClick={() => setShowCompatibleInsights(false)} 
                   className="mt-4 text-sm text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 font-semibold"
                 >
-                  ✕ Dismiss
+                  ✕ {t('farmerInventory.dismiss', 'Dismiss')}
                 </button>
               </div>
             </div>
@@ -786,7 +792,7 @@ const FarmerInventory: React.FC = () => {
          <div className="bg-slate-50 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 px-6 py-4">
             <div className="flex items-center gap-2">
                <Package className="w-5 h-5 text-indigo-500" />
-               <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Live Inventory Tracking</h2>
+               <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">{t('farmerInventory.liveTracking', 'Live Inventory Tracking')}</h2>
             </div>
          </div>
          <CardContent className="p-0">
@@ -823,13 +829,13 @@ const FarmerInventory: React.FC = () => {
 
                         <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
                           <div>
-                            <span className="text-xs text-slate-400 block font-medium">Available</span>
+                            <span className="text-xs text-slate-400 block font-medium">{t('farmerInventory.available', 'Available')}</span>
                             <span className="text-base font-extrabold text-indigo-600 dark:text-indigo-400">
-                              {crates} <span className="text-xs font-normal text-slate-400">Crates</span>
+                              {crates} <span className="text-xs font-normal text-slate-400">{t('common.crates', 'Crates')}</span>
                             </span>
                           </div>
                           <div className="text-right">
-                            <span className="text-xs text-slate-400 block font-medium">Expiry</span>
+                            <span className="text-xs text-slate-400 block font-medium">{t('farmerInventory.expiry', 'Expiry')}</span>
                             <span className={`text-xs font-bold px-2 py-0.5 rounded-full inline-block ${
                               isExpired 
                                 ? 'bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400'
@@ -837,14 +843,14 @@ const FarmerInventory: React.FC = () => {
                                 ? 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400'
                                 : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'
                             }`}>
-                              {isExpired ? 'Expired' : `${daysLeft}d left`}
+                              {isExpired ? t('farmerInventory.expired', 'Expired') : `${daysLeft}d ${t('farmerInventory.daysLeft', 'left')}`}
                             </span>
                           </div>
                         </div>
 
                         <div className="text-[11px] text-slate-400 dark:text-slate-500 flex justify-between pt-1">
-                          <span>Stored: {storedDate.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-                          <span>Expires: {expiryDate.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                          <span>{t('farmerInventory.stored', 'Stored')}: {storedDate.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                          <span>{t('farmerInventory.expires', 'Expires')}: {expiryDate.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                         </div>
                       </div>
                     );
@@ -856,13 +862,13 @@ const FarmerInventory: React.FC = () => {
                     <table className="w-full text-left border-collapse">
                       <thead>
                          <tr className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-400 uppercase tracking-widest">
-                            <th className="py-4 px-6">Product</th>
-                            <th className="py-4 px-6">Crate Code</th>
-                            <th className="py-4 px-6 text-right">Quantity</th>
-                            <th className="py-4 px-6">Facility</th>
+                            <th className="py-4 px-6">{t('farmerInventory.table.productName', 'Product')}</th>
+                            <th className="py-4 px-6">{t('farmerInventory.crateCode', 'Crate Code')}</th>
+                            <th className="py-4 px-6 text-right">{t('farmerInventory.table.quantity', 'Quantity')}</th>
+                            <th className="py-4 px-6">{t('common.facility', 'Facility')}</th>
                             {/* <th className="py-4 px-6">Quality</th> */}
-                            <th className="py-4 px-6">Stored Date</th>
-                            <th className="py-4 px-6">Expiry Date</th>
+                            <th className="py-4 px-6">{t('farmerInventory.storedDate', 'Stored Date')}</th>
+                            <th className="py-4 px-6">{t('farmerInventory.expiryDate', 'Expiry Date')}</th>
                          </tr>
                       </thead>
                       <tbody>
@@ -877,7 +883,7 @@ const FarmerInventory: React.FC = () => {
                                   <td className="py-4 px-6 font-bold text-slate-900 dark:text-white">{b.product || 'Unknown Product'}</td>
                                   <td className="py-4 px-6 tracking-wider font-mono text-lg font-bold text-purple-600 dark:text-purple-400">{b.alphanumeric_code || 'N/A'}</td>
                                   <td className="py-4 px-6 font-bold text-indigo-600 dark:text-indigo-400 text-right">
-                                     {crates} <span className="text-xs font-normal text-slate-400">Crates</span>
+                                     {crates} <span className="text-xs font-normal text-slate-400">{t('common.crates', 'Crates')}</span>
                                   </td>
                                   <td className="py-4 px-6 text-slate-600 dark:text-slate-400">{roomNameMap[b.room_id] || 'Storage Facility'}</td>
                                   {/* Quality column - Hidden for future use
@@ -899,7 +905,7 @@ const FarmerInventory: React.FC = () => {
             ) : (
                 <div className="p-12 text-center text-slate-400 font-semibold flex flex-col items-center gap-2">
                    <Package className="w-10 h-10 text-slate-200" />
-                   <p>No inventory found. Click "Add Inventory" to get started.</p>
+                   <p>{t('farmerInventory.noInventoryFound', 'No inventory found. Click "Add Inventory" to get started.')}</p>
                 </div>
             )}
          </CardContent>
@@ -911,9 +917,9 @@ const FarmerInventory: React.FC = () => {
          <div className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/30 border-b border-slate-100 dark:border-slate-800 px-6 py-4">
             <div className="flex items-center gap-2">
                <TrendingUp className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-               <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">Current Stock Summary</h2>
+               <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">{t('farmerInventory.currentStockSummary', 'Current Stock Summary')}</h2>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Overview of available inventory by product</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{t('farmerInventory.overviewAvailable', 'Overview of available inventory by product')}</p>
          </div>
          <CardContent className="p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -948,7 +954,7 @@ const FarmerInventory: React.FC = () => {
                         {/* Stock Progress */}
                         <div className="mb-4">
                            <div className="flex justify-between items-center mb-2">
-                              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Stock Level</span>
+                              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{t('farmerInventory.stockLevel', 'Stock Level')}</span>
                               <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{remainingCrates} / {totalCrates} Crates</span>
                            </div>
                            <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2">
@@ -962,14 +968,14 @@ const FarmerInventory: React.FC = () => {
                         {/* Stats Grid */}
                         <div className="grid grid-cols-2 gap-3 mb-4 text-xs">
                            <div className="p-2 bg-slate-50 dark:bg-slate-900/50 rounded">
-                              <p className="text-slate-500 dark:text-slate-400 font-medium">Sold</p>
+                              <p className="text-slate-500 dark:text-slate-400 font-medium">{t('farmerInventory.sold', 'Sold')}</p>
                               <p className="text-lg font-bold text-slate-900 dark:text-white">{soldCrates}</p>
-                              <p className="text-slate-400 text-[10px]">{soldPercentage}% delivered</p>
+                              <p className="text-slate-400 text-[10px]">{soldPercentage}% {t('farmerInventory.delivered', 'delivered')}</p>
                            </div>
                            <div className="p-2 bg-emerald-50 dark:bg-emerald-950/30 rounded">
-                              <p className="text-emerald-700 dark:text-emerald-400 font-medium">Available</p>
+                              <p className="text-emerald-700 dark:text-emerald-400 font-medium">{t('farmerInventory.available', 'Available')}</p>
                               <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{remainingCrates}</p>
-                              <p className="text-slate-400 text-[10px]">to sell</p>
+                              <p className="text-slate-400 text-[10px]">{t('farmerInventory.toSell', 'to sell')}</p>
                            </div>
                         </div>
 
@@ -1002,7 +1008,7 @@ const FarmerInventory: React.FC = () => {
               <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !submitting && setIsModalOpen(false)}></div>
               <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col">
                   <div className="sticky top-0 flex items-center justify-between p-4 sm:p-6 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 z-10 shrink-0">
-                      <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">Add New Product</h2>
+                      <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">{t('farmerInventory.addNewProduct', 'Add New Product')}</h2>
                       <button onClick={() => setIsModalOpen(false)} disabled={submitting} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-500 disabled:opacity-50 flex-shrink-0">
                           <X className="w-5 h-5" />
                       </button>
@@ -1018,14 +1024,14 @@ const FarmerInventory: React.FC = () => {
 
                       <div className="space-y-5">
                           <div>
-                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">Site</label>
+                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">{t('common.site', 'Site')}</label>
                               <select 
                                   required 
                                   value={selectedSiteId} 
                                   onChange={(e) => handleSiteChange(e.target.value)}
                                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none text-sm"
                               >
-                                  <option value="" disabled>Select a site...</option>
+                                  <option value="" disabled>{t('farmerInventory.selectSite', 'Select a site...')}</option>
                                   {approvedSites.map(s => (
                                       <option key={s.id} value={s.id}>{s.name}</option>
                                   ))}
@@ -1034,20 +1040,20 @@ const FarmerInventory: React.FC = () => {
 
                           {/* Always show room selector */}
                           <div>
-                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">Storage Room</label>
+                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">{t('common.storageRoom', 'Storage Room')}</label>
                               <select 
                                   required 
                                   value={targetRoom} 
                                   onChange={(e) => handleRoomChange(e.target.value)}
                                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none text-sm"
                               >
-                                  <option value="" disabled>Select a room...</option>
+                                  <option value="" disabled>{t('farmerInventory.selectRoom', 'Select a room...')}</option>
                                   {approvedRooms.length > 0 ? (
                                     approvedRooms.map(r => (
                                         <option key={r.id} value={r.id}>{r.name}</option>
                                     ))
                                   ) : (
-                                    <option disabled>No rooms available</option>
+                                    <option disabled>{t('common.noRoomsAvailable', 'No rooms available')}</option>
                                   )}
                               </select>
                           </div>
@@ -1057,14 +1063,14 @@ const FarmerInventory: React.FC = () => {
                             <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
                               <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">
                                 {roomPricing[targetRoom] !== null 
-                                  ? `₹${roomPricing[targetRoom]}/crate (Owner Set)` 
-                                  : '⏳ Owner has not set pricing yet'}
+                                  ? `₹${roomPricing[targetRoom]}/crate (${t('farmerInventory.ownerSet', 'Owner Set')})` 
+                                  : `⏳ ${t('farmerInventory.pricingNotSet', 'Owner has not set pricing yet')}`}
                               </p>
                             </div>
                           )}
 
                           <div>
-                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">Product Type (Owner Approved)</label>
+                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">{t('farmerInventory.productTypeApproved', 'Product Type (Owner Approved)')}</label>
                               <select 
                                   required 
                                   value={targetProduct} 
@@ -1072,7 +1078,7 @@ const FarmerInventory: React.FC = () => {
                                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none text-sm"
                               >
                                   <option value="" disabled>
-                                    {!targetRoom ? 'Select a room first...' : approvedProducts.length === 0 ? 'No products approved for this room' : 'Select a product...'}
+                                    {!targetRoom ? t('farmerInventory.selectRoomFirst', 'Select a room first...') : approvedProducts.length === 0 ? t('farmerInventory.noProductsApproved', 'No products approved for this room') : t('farmerInventory.selectProduct', 'Select a product...')}
                                   </option>
                                   {approvedProducts.map(p => (
                                       <option key={p} value={p}>{p}</option>
@@ -1081,21 +1087,21 @@ const FarmerInventory: React.FC = () => {
                           </div>
 
                           <div>
-                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">Quantity (Crates)</label>
+                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">{t('farmerInventory.quantityCrates', 'Quantity (Crates)')}</label>
                               <input 
                                   type="number" 
                                   min="1" 
                                   required 
                                   value={qty} 
                                   onChange={(e) => setQty(e.target.value)} 
-                                  placeholder="Enter number of crates" 
+                                  placeholder={t('farmerInventory.enterNumberOfCrates', 'Enter number of crates')} 
                                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none text-sm"
                               />
-                              <p className="text-xs text-slate-500 mt-1.5 font-medium">1 Crate = 25 kg</p>
+                              <p className="text-xs text-slate-500 mt-1.5 font-medium">{t('farmerInventory.crateConversion', '1 Crate = 25 kg')}</p>
                           </div>
                           
                           <div>
-                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">Storage Date</label>
+                              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300 mb-1.5">{t('farmerInventory.storageDate', 'Storage Date')}</label>
                               <input 
                                   type="date" 
                                   required 
@@ -1104,7 +1110,7 @@ const FarmerInventory: React.FC = () => {
                                   max={new Date().toISOString().split('T')[0]}
                                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none text-sm"
                               />
-                              <p className="text-xs text-slate-500 mt-1.5 font-medium">Defaults to today. You can change if adding later.</p>
+                              <p className="text-xs text-slate-500 mt-1.5 font-medium">{t('farmerInventory.dateHelpText', 'Defaults to today. You can change if adding later.')}</p>
                           </div>
 
                           {/* Crate Code Selection */}
@@ -1120,13 +1126,13 @@ const FarmerInventory: React.FC = () => {
                                       className="w-4 h-4 accent-purple-600 cursor-pointer"
                                   />
                                   <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                                      I have an existing crate code (written on physical crate)
+                                      {t('farmerInventory.existingCodeCheckbox', 'I have an existing crate code (written on physical crate)')}
                                   </span>
                               </label>
 
                               {hasExistingCode ? (
                                   <div>
-                                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Enter Crate Code (Format: 0A-9Z)</label>
+                                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">{t('farmerInventory.enterCrateCode', 'Enter Crate Code (Format: 0A-9Z)')}</label>
                                       <input 
                                           type="text" 
                                           maxLength={2}
@@ -1134,16 +1140,16 @@ const FarmerInventory: React.FC = () => {
                                           onChange={(e) => setManualCrateCode(e.target.value.toUpperCase())}
                                           className="w-full bg-white dark:bg-slate-800 border border-purple-300 dark:border-purple-700 rounded-lg p-3 text-center text-lg font-bold text-purple-600 dark:text-purple-400 focus:ring-2 focus:ring-purple-500 outline-none"
                                       />
-                                      <p className="text-xs text-slate-500 mt-2">Enter the code written on your physical crate</p>
+                                      <p className="text-xs text-slate-500 mt-2">{t('farmerInventory.crateCodeHelp', 'Enter the code written on your physical crate')}</p>
                                   </div>
                               ) : null}
                           </div>
                       </div>
 
                       <div className="mt-auto pt-6 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
-                          <button type="button" disabled={submitting} onClick={() => setIsModalOpen(false)} className="px-4 sm:px-5 py-2.5 font-bold text-xs sm:text-sm text-slate-500 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg">Cancel</button>
+                          <button type="button" disabled={submitting} onClick={() => setIsModalOpen(false)} className="px-4 sm:px-5 py-2.5 font-bold text-xs sm:text-sm text-slate-500 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg">{t('common.cancel', 'Cancel')}</button>
                           <button type="submit" disabled={submitting} className="px-4 sm:px-5 py-2.5 font-bold text-xs sm:text-sm text-white bg-primary-600 hover:bg-primary-700 shadow-xl shadow-primary-500/20 flex items-center justify-center min-w-[100px] rounded-lg">
-                              {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Add Product'}
+                              {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : t('farmerInventory.addProduct', 'Add Product')}
                           </button>
                       </div>
                   </form>
@@ -1157,7 +1163,7 @@ const FarmerInventory: React.FC = () => {
               <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-md max-h-96 flex flex-col">
                   {/* Header */}
                   <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
-                      <h2 className="text-xl font-bold text-slate-900 dark:text-white">Scan Product Barcode</h2>
+                      <h2 className="text-xl font-bold text-slate-900 dark:text-white">{t('farmerInventory.scanBarcode', 'Scan Product Barcode')}</h2>
                       <button
                           onClick={() => setIsQRScannerOpen(false)}
                           className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
@@ -1172,20 +1178,20 @@ const FarmerInventory: React.FC = () => {
                           <Package className="w-16 h-16 text-purple-400" />
                       </div>
                       <p className="text-center text-slate-600 dark:text-slate-300 font-semibold mb-2">
-                          QR Scanner Placeholder
+                          {t('farmerInventory.qrPlaceholder', 'QR Scanner Placeholder')}
                       </p>
                       <p className="text-center text-sm text-slate-500 dark:text-slate-400 mb-4">
-                          Ready to scan barcodes from product packaging
+                          {t('farmerInventory.readyToScan', 'Ready to scan barcodes from product packaging')}
                       </p>
                       <p className="text-center text-xs text-slate-400 bg-slate-200 dark:bg-slate-700 px-3 py-1 rounded-full">
-                          Scanner functionality coming soon
+                          {t('farmerInventory.scannerComingSoon', 'Scanner functionality coming soon')}
                       </p>
                   </div>
 
                   {/* Scanned Items Preview */}
                   {scannedBatches.length > 0 && (
                       <div className="p-4 bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 max-h-40 overflow-y-auto">
-                          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Scanned Items:</p>
+                          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">{t('farmerInventory.scannedItems', 'Scanned Items:')}</p>
                           <div className="space-y-2">
                               {scannedBatches.map((batch, idx) => (
                                   <div key={idx} className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
@@ -1207,14 +1213,14 @@ const FarmerInventory: React.FC = () => {
                           }}
                           className="px-4 py-2.5 font-bold text-sm text-slate-500 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition"
                       >
-                          Close
+                          {t('common.close', 'Close')}
                       </button>
                       <button
                           type="button"
                           disabled={scannedBatches.length === 0}
                           className="px-4 py-2.5 font-bold text-sm text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition shadow-lg shadow-purple-500/20"
                       >
-                          Process Scans ({scannedBatches.length})
+                          {t('farmerInventory.processScans', 'Process Scans')} ({scannedBatches.length})
                       </button>
                   </div>
               </div>

@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Package, TrendingUp, Archive, AlertCircle, HardDrive, MapPin, Layers } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -10,6 +11,7 @@ import { convertKgToCrates, KG_PER_CRATE } from '../../utils/units';
 
 const OwnerInventory: React.FC = () => {
   const { user } = useAuthStore();
+  const { t } = useLanguageStore();
   const { selectedFacilityId, selectedRoomId } = useSiteStore();
   const { setCapacity } = useCapacityStore();
   
@@ -340,7 +342,7 @@ const OwnerInventory: React.FC = () => {
             {siteName}
           </h1>
           <p className="text-slate-500 dark:text-slate-400 mt-2">
-            Overview of all products currently stored in this room.
+            {t('ownerInventory.roomOverview', 'Overview of all products currently stored in this room.')}
           </p>
         </div>
       </div>
@@ -349,9 +351,9 @@ const OwnerInventory: React.FC = () => {
 
       {!selectedFacilityId ? (
         <div className="flex flex-col items-center justify-center p-12 text-center h-[calc(100vh-64px)]">
-          <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">No Site Selected</h3>
+          <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">{t('ownerDashboard.noSiteSelected', 'No Site Selected')}</h3>
           <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-6">
-            Please select a site from the dropdown in the top header.
+            {t('ownerDashboard.selectSiteHeader', 'Please select a site from the dropdown in the top header.')}
           </p>
         </div>
       ) : loading ? (
@@ -367,13 +369,13 @@ const OwnerInventory: React.FC = () => {
             <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6 flex flex-col min-h-[300px]">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
                 <Package className="w-5 h-5 text-blue-500" />
-                Products vs Quantity (Crates)
+                {t('ownerInventory.productsVsQuantity', 'Products vs Quantity (Crates)')}
               </h2>
               
               {productAggregates.length === 0 ? (
                 <div className="flex flex-col items-center justify-center flex-1 text-center">
                   <AlertCircle className="w-8 h-8 text-slate-300 dark:text-slate-600 mb-2" />
-                  <p className="text-slate-500 text-sm">No products found.</p>
+                  <p className="text-slate-500 text-sm">{t('ownerInventory.noProductsFound', 'No products found.')}</p>
                 </div>
               ) : (
                 <div className="space-y-5 flex-1">
@@ -401,7 +403,7 @@ const OwnerInventory: React.FC = () => {
             <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6 flex flex-col min-h-[300px]">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
                 <HardDrive className="w-5 h-5 text-emerald-500" />
-                Site Capacity Overview
+                {t('ownerInventory.siteCapacityOverview', 'Site Capacity Overview')}
               </h2>
               
               <div className="flex-1 flex flex-col items-center justify-center">
@@ -428,11 +430,11 @@ const OwnerInventory: React.FC = () => {
                 <div className="mt-8 w-full flex justify-between px-8">
                   <div className="text-center">
                     <div className="text-2xl font-bold text-red-500 dark:text-red-400">{occupiedPct.toFixed(1)}%</div>
-                    <div className="text-sm font-medium text-slate-500 uppercase tracking-wider mt-1">Occupied / {totalRemainingKg.toFixed(0)}kg</div>
+                    <div className="text-sm font-medium text-slate-500 uppercase tracking-wider mt-1">{t('ownerInventory.occupied', 'Occupied')} / {totalRemainingKg.toFixed(0)}kg</div>
                   </div>
                   <div className="text-center">
                     <div className="text-2xl font-bold text-emerald-500 dark:text-emerald-400">{availablePct.toFixed(1)}%</div>
-                    <div className="text-sm font-medium text-slate-500 uppercase tracking-wider mt-1">Available / {(capacityData.total - totalRemainingKg).toFixed(0)}kg</div>
+                    <div className="text-sm font-medium text-slate-500 uppercase tracking-wider mt-1">{t('ownerInventory.available', 'Available')} / {(capacityData.total - totalRemainingKg).toFixed(0)}kg</div>
                   </div>
                 </div>
               </div>
@@ -442,7 +444,7 @@ const OwnerInventory: React.FC = () => {
 
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700">
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Recent Inventory Batches</h2>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t('ownerInventory.recentBatches', 'Recent Inventory Batches')}</h2>
             </div>
             
             {inventory.length === 0 ? (
@@ -450,9 +452,9 @@ const OwnerInventory: React.FC = () => {
                 <div className="w-16 h-16 bg-slate-50 dark:bg-slate-900 rounded-full flex items-center justify-center mb-4">
                   <AlertCircle className="w-8 h-8 text-slate-400" />
                 </div>
-                <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">No inventory batches</h3>
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">{t('ownerInventory.noBatches', 'No inventory batches')}</h3>
                 <p className="text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-6">
-                  There are currently no products recorded in the system. When batches are added by farmers or staff, they will appear here.
+                  {t('ownerInventory.noBatchesDesc', 'There are currently no products recorded in the system. When batches are added by farmers or staff, they will appear here.')}
                 </p>
               </div>
             ) : (
@@ -460,11 +462,11 @@ const OwnerInventory: React.FC = () => {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700">
-                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Farmer Name</th>
-                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Product Name</th>
-                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Quantity</th>
-                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Date</th>
+                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerInventory.farmerName', 'Farmer Name')}</th>
+                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerInventory.productName', 'Product Name')}</th>
+                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('common.quantity', 'Quantity')}</th>
+                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('common.status', 'Status')}</th>
+                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('common.date', 'Date')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -485,11 +487,11 @@ const OwnerInventory: React.FC = () => {
                           </td>
                           <td className="px-6 py-4 text-sm">
                             <span className="px-2 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded text-xs font-medium">
-                              Stored
+                              {t('farmerInventory.stored', 'Stored')}
                             </span>
                           </td>
                           <td className="px-6 py-4 text-sm text-slate-500">
-                            {item.display_date ? new Date(item.display_date).toLocaleDateString() : 'Date unavailable'}
+                            {item.display_date ? new Date(item.display_date).toLocaleDateString() : t('ownerInventory.dateUnavailable', 'Date unavailable')}
                           </td>
                         </tr>
                       );
@@ -504,17 +506,17 @@ const OwnerInventory: React.FC = () => {
           {farmerActions.length > 0 && (
             <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden mt-8">
               <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700">
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Farmer Product Removals</h2>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t('ownerInventory.farmerRemovals', 'Farmer Product Removals')}</h2>
               </div>
               
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700">
-                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Farmer Name</th>
-                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Product Name</th>
-                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Quantity Removed</th>
-                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Removal Date</th>
+                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerInventory.farmerName', 'Farmer Name')}</th>
+                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerInventory.productName', 'Product Name')}</th>
+                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerInventory.quantityRemoved', 'Quantity Removed')}</th>
+                      <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerInventory.removalDate', 'Removal Date')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -534,7 +536,7 @@ const OwnerInventory: React.FC = () => {
                             {crates} crates ({kg.toFixed(1)} kg)
                           </td>
                           <td className="px-6 py-4 text-sm text-slate-500">
-                            {item.action_date ? new Date(item.action_date).toLocaleDateString() : 'Date unavailable'}
+                            {item.action_date ? new Date(item.action_date).toLocaleDateString() : t('ownerInventory.dateUnavailable', 'Date unavailable')}
                           </td>
                         </tr>
                       );

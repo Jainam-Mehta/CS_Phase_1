@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { supabase } from '../../lib/supabase';
 import { Card } from '../../components/ui/Card';
@@ -8,6 +9,7 @@ import { useState, useEffect } from 'react';
 
 const FarmerOrders: React.FC = () => {
   const { user } = useAuthStore();
+  const { t } = useLanguageStore();
   const { activeRoomId } = useFarmerStore();
   const [profileId, setProfileId] = useState<string | null>(null);
   
@@ -256,7 +258,13 @@ const FarmerOrders: React.FC = () => {
                  quantity_kg,
                  selling_price,
                  buyer,
-                 sold_at
+                 sold_at,
+                 batches(
+                   id,
+                   batch_code,
+                   alphanumeric_code,
+                   product_id
+                 )
                `)
                .in('batch_id', batchIds)
                .order('sold_at', { ascending: false });
@@ -266,26 +274,33 @@ const FarmerOrders: React.FC = () => {
                setOrders([]);
              } else {
                const ordersList: any[] = [];
-               if (sales && batchList.length > 0) {
+               if (sales && sales.length > 0) {
                  const batchMap = new Map(batchList.map(b => [b.id, b]));
                  
                  sales.forEach((sale: any) => {
-                   const batch = batchMap.get(sale.batch_id);
-                   if (batch) {
-                     ordersList.push({
-                       id: sale.id,
-                       batch_code: batch.batch_code,
-                       alphanumeric_code: batch.alphanumeric_code,
-                       product_name: batch.product_name,
-                       quantity_crates: convertKgToCrates(sale.quantity_kg),
-                       buyer_name: sale.buyer,
-                       dispatch_date: sale.sold_at,
-                       total_amount: sale.quantity_kg * sale.selling_price
-                     });
-                   }
+                   const batchData = Array.isArray(sale.batches) ? sale.batches[0] : sale.batches;
+                   const batch = batchMap.get(sale.batch_id) || {
+                     batch_code: batchData?.batch_code || 'N/A',
+                     alphanumeric_code: batchData?.alphanumeric_code || 'N/A',
+                     product_name: productMap.get(batchData?.product_id) || 'Unknown'
+                   };
+                   
+                   ordersList.push({
+                     id: sale.id,
+                     batch_code: batch.batch_code,
+                     alphanumeric_code: batch.alphanumeric_code,
+                     product_name: batch.product_name,
+                     quantity_crates: convertKgToCrates(sale.quantity_kg),
+                     quantity_kg: sale.quantity_kg,
+                     buyer_name: sale.buyer,
+                     dispatch_date: sale.sold_at,
+                     total_amount: sale.quantity_kg * sale.selling_price,
+                     price_per_kg: sale.selling_price
+                   });
                  });
                }
                setOrders(ordersList);
+               console.log('Loaded orders:', ordersList);
              }
          } catch (err) {
            console.error('Error loading orders:', err);
@@ -301,7 +316,7 @@ const FarmerOrders: React.FC = () => {
     
     const batch = batches.find(b => b.id === batchId);
     if (!batch || quantity > batch.remaining_crates) {
-      alert('Invalid quantity');
+      alert(t('farmerOrders.validation.invalidQuantity', 'Invalid quantity'));
       return;
     }
 
@@ -325,7 +340,7 @@ const FarmerOrders: React.FC = () => {
     console.log('🟢 handleProceedToSummary called, cartItems:', cartItems.length);
     if (cartItems.length === 0) {
       console.log('❌ Cart is empty, showing error');
-      setSubmitError('Please add at least one item to cart');
+      setSubmitError(t('farmerOrders.validation.addAtLeastOne', 'Please add at least one item to cart'));
       return;
     }
     console.log('✅ Proceeding to summary');
@@ -341,12 +356,12 @@ const FarmerOrders: React.FC = () => {
       
       if (cartItems.length === 0 || !dispatchDate || !buyerName) {
           console.log('❌ Missing required fields');
-          setSubmitError('Please fill all required fields.');
+          setSubmitError(t('farmerOrders.validation.fillAllRequired', 'Please fill all required fields.'));
           return;
       }
       
       if (priceMode === 'manual' && (!manualPrice || parseFloat(manualPrice) <= 0)) {
-          setSubmitError('Please enter a valid manual price.');
+          setSubmitError(t('farmerOrders.validation.enterValidManualPrice', 'Please enter a valid manual price.'));
           return;
       }
       
@@ -403,7 +418,7 @@ const FarmerOrders: React.FC = () => {
           window.location.reload();
       } catch (err: any) {
           console.error("Failed to create order", err);
-          setSubmitError(err.message || 'Failed to create order. Please try again.');
+          setSubmitError(err.message || t('farmerOrders.validation.failedToCreate', 'Failed to create order. Please try again.'));
       } finally {
           setSubmitting(false);
       }
@@ -419,27 +434,27 @@ const FarmerOrders: React.FC = () => {
            <div className="flex items-center gap-3">
              <ShoppingCart className="w-8 h-8 text-indigo-500 shrink-0" />
              <div>
-               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Orders</h1>
-               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Manage your product orders and dispatches</p>
+               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{t('farmerOrders.title', 'Orders')}</h1>
+               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">{t('farmerOrders.subtitle', 'Manage your product orders and dispatches')}</p>
              </div>
            </div>
            
            <button onClick={() => { console.log('🔵 CREATE ORDER BUTTON CLICKED'); setIsModalOpen(true); setStep('inventory'); setCartItems([]); }} className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 shadow-xl shadow-indigo-500/20 transform hover:-translate-y-0.5 transition-all">
-               <Plus className="w-5 h-5"/> Create Order
+               <Plus className="w-5 h-5"/> {t('farmerOrders.createOrder', 'Create Order')}
            </button>
       </div>
 
       {orders.length === 0 ? (
            <Card className="border border-slate-200 dark:border-slate-800 bg-transparent shadow-none text-center p-16">
              <Package className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-             <h3 className="text-lg font-bold text-slate-700 dark:text-slate-400">No Orders Yet</h3>
-             <p className="text-slate-500 text-sm mt-2">Create your first order by clicking "Create Order" above.</p>
+             <h3 className="text-lg font-bold text-slate-700 dark:text-slate-400">{t('farmerOrders.noOrdersYet', 'No Orders Yet')}</h3>
+             <p className="text-slate-500 text-sm mt-2">{t('farmerOrders.noOrdersDesc', 'Create your first order by clicking "Create Order" above.')}</p>
           </Card>
       ) : (
           <Card className="border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
              <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
                  <h2 className="text-sm font-bold uppercase tracking-widest text-slate-500 flex items-center gap-2">
-                   <Truck className="w-4 h-4" /> Order History
+                   <Truck className="w-4 h-4" /> {t('farmerOrders.orderHistory', 'Order History')}
                  </h2>
              </div>
              <div className="block md:hidden p-4 space-y-3">
@@ -454,7 +469,7 @@ const FarmerOrders: React.FC = () => {
                            {order.product_name}
                          </h3>
                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                           Buyer: <span className="font-medium text-slate-700 dark:text-slate-300">{order.buyer_name}</span>
+                           {t('farmerOrders.buyer', 'Buyer')}: <span className="font-medium text-slate-700 dark:text-slate-300">{order.buyer_name}</span>
                          </p>
                        </div>
                        <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-300 border border-purple-200 dark:border-purple-800/40 shrink-0">
@@ -464,13 +479,13 @@ const FarmerOrders: React.FC = () => {
 
                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
                        <div>
-                         <span className="text-xs text-slate-400 block font-medium">Quantity</span>
+                         <span className="text-xs text-slate-400 block font-medium">{t('common.quantity', 'Quantity')}</span>
                          <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
                            {order.quantity_crates} Crates
                          </span>
                        </div>
                        <div className="text-right">
-                         <span className="text-xs text-slate-400 block font-medium">Total Amount</span>
+                         <span className="text-xs text-slate-400 block font-medium">{t('farmerOrders.totalAmount', 'Total Amount')}</span>
                          <span className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
                            ₹{order.total_amount.toLocaleString('en-IN')}
                          </span>
@@ -478,7 +493,7 @@ const FarmerOrders: React.FC = () => {
                      </div>
 
                      <div className="text-[11px] text-slate-400 dark:text-slate-500 pt-1">
-                       Dispatched: {new Date(order.dispatch_date).toLocaleDateString()}
+                       {t('farmerOrders.dispatched', 'Dispatched')}: {new Date(order.dispatch_date).toLocaleDateString()}
                      </div>
                    </div>
                  ))}
@@ -489,12 +504,12 @@ const FarmerOrders: React.FC = () => {
                  <table className="w-full text-left">
                     <thead>
                        <tr className="border-b border-slate-100 dark:border-slate-800">
-                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">Crate Code</th>
-                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">Product</th>
-                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">Quantity</th>
-                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">Buyer</th>
-                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">Dispatch Date</th>
-                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs text-right">Total Amount</th>
+                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">{t('farmerInventory.crateCode', 'Crate Code')}</th>
+                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">{t('common.product', 'Product')}</th>
+                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">{t('common.quantity', 'Quantity')}</th>
+                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">{t('farmerOrders.buyer', 'Buyer')}</th>
+                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs">{t('farmerOrders.dispatchDate', 'Dispatch Date')}</th>
+                           <th className="px-6 py-4 text-slate-400 font-semibold uppercase tracking-wider text-xs text-right">{t('farmerOrders.totalAmount', 'Total Amount')}</th>
                        </tr>
                     </thead>
                     <tbody>
@@ -526,7 +541,7 @@ const FarmerOrders: React.FC = () => {
                           <ShoppingCart className="w-5 h-5 text-white" />
                         </div>
                         <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">
-                          {step === 'inventory' ? 'Select Products' : 'Order Summary'}
+                          {step === 'inventory' ? t('farmerOrders.selectProducts', 'Select Products') : t('farmerOrders.orderSummary', 'Order Summary')}
                         </h2>
                       </div>
                       <button onClick={() => setIsModalOpen(false)} disabled={submitting} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-500 flex-shrink-0">
@@ -547,7 +562,7 @@ const FarmerOrders: React.FC = () => {
                               {/* SITE & ROOM SELECTORS */}
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                   <div>
-                                      <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Site</label>
+                                      <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">{t('common.site', 'Site')}</label>
                                       <select 
                                           value={selectedSiteId}
                                           onChange={(e) => {
@@ -559,7 +574,7 @@ const FarmerOrders: React.FC = () => {
                                           }}
                                           className="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-2.5 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-indigo-500"
                                       >
-                                          <option value="">Select site...</option>
+                                          <option value="">{t('farmerOrders.selectSite', 'Select site...')}</option>
                                           {sites.map(site => (
                                               <option key={site.id} value={site.id}>{site.name}</option>
                                           ))}
@@ -567,13 +582,13 @@ const FarmerOrders: React.FC = () => {
                                   </div>
                                   
                                   <div>
-                                      <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Room</label>
+                                      <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">{t('common.room', 'Room')}</label>
                                       <select 
                                           value={selectedRoomId}
                                           onChange={(e) => setSelectedRoomId(e.target.value)}
                                           className="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-2.5 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-indigo-500"
                                       >
-                                          <option value="">Select room...</option>
+                                          <option value="">{t('farmerOrders.selectRoom', 'Select room...')}</option>
                                           {rooms.filter(r => r.site_id === selectedSiteId).map(room => (
                                               <option key={room.id} value={room.id}>{room.room_name}</option>
                                           ))}
@@ -619,13 +634,13 @@ const FarmerOrders: React.FC = () => {
                                       <table className="w-full text-sm">
                                           <thead>
                                               <tr className="bg-slate-100 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
-                                                  <th className="px-4 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Product</th>
-                                                  <th className="px-4 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Crate Code</th>
+                                                  <th className="px-4 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">{t('common.product', 'Product')}</th>
+                                                  <th className="px-4 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">{t('farmerInventory.crateCode', 'Crate Code')}</th>
                                                   <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">Stored Price</th>
                                                   <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">Market Price</th>
-                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">Expiry</th>
-                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">Available</th>
-                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">Qty to Add</th>
+                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">{t('farmerInventory.expiry', 'Expiry')}</th>
+                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">{t('farmerInventory.available', 'Available')}</th>
+                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">{t('farmerOrders.qtyToAdd', 'Qty to Add')}</th>
                                                   <th className="px-4 py-3"></th>
                                               </tr>
                                           </thead>
@@ -663,7 +678,7 @@ const FarmerOrders: React.FC = () => {
                                                                   onClick={() => handleAddToCart(batch.id, tempQty)}
                                                                   className="px-3 py-1 bg-indigo-600 text-white text-xs font-bold rounded hover:bg-indigo-700 whitespace-nowrap"
                                                               >
-                                                                  {cartItem ? 'Update' : 'Add to Cart'}
+                                                                  {cartItem ? t('farmerOrders.update', 'Update') : t('farmerOrders.addToCart', 'Add to Cart')}
                                                               </button>
                                                           </td>
                                                       </tr>
@@ -677,7 +692,7 @@ const FarmerOrders: React.FC = () => {
                               {/* CART PREVIEW */}
                               {cartItems.length > 0 && (
                                   <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg border border-blue-200 dark:border-blue-900/40">
-                                      <h3 className="font-bold text-slate-900 dark:text-white mb-3">Cart ({cartItems.length} items)</h3>
+                                      <h3 className="font-bold text-slate-900 dark:text-white mb-3">{t('farmerOrders.cart', 'Cart')} ({cartItems.length} {t('farmerOrders.items', 'items')})</h3>
                                       <div className="space-y-2">
                                           {cartItems.map(item => {
                                               const batch = batches.find(b => b.id === item.batchId);
@@ -692,7 +707,7 @@ const FarmerOrders: React.FC = () => {
                                                           onClick={() => handleRemoveFromCart(item.batchId)}
                                                           className="text-red-600 hover:text-red-700 text-xs"
                                                       >
-                                                          Remove
+                                                          {t('farmerOrders.remove', 'Remove')}
                                                       </button>
                                                   </div>
                                               );
@@ -705,15 +720,15 @@ const FarmerOrders: React.FC = () => {
                           // STEP 2: ORDER SUMMARY
                           <form id="order-form" onSubmit={handleCreateOrder} className="space-y-5">
                               <div>
-                                  <h3 className="font-bold text-slate-900 dark:text-white mb-4">Order Summary</h3>
+                                  <h3 className="font-bold text-slate-900 dark:text-white mb-4">{t('farmerOrders.orderSummary', 'Order Summary')}</h3>
                                   <div className="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg mb-4">
                                       <table className="w-full text-sm">
                                           <thead>
                                               <tr className="bg-slate-100 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
-                                                  <th className="px-4 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">Product</th>
-                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">Total Crates</th>
-                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">Price/kg</th>
-                                                  <th className="px-4 py-3 text-right font-semibold text-slate-700 dark:text-slate-300">Total Amount</th>
+                                                  <th className="px-4 py-3 text-left font-semibold text-slate-700 dark:text-slate-300">{t('common.product', 'Product')}</th>
+                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">{t('farmerOrders.totalCrates', 'Total Crates')}</th>
+                                                  <th className="px-4 py-3 text-center font-semibold text-slate-700 dark:text-slate-300">{t('farmerOrders.pricePerKg', 'Price/kg')}</th>
+                                                  <th className="px-4 py-3 text-right font-semibold text-slate-700 dark:text-slate-300">{t('farmerOrders.totalAmount', 'Total Amount')}</th>
                                               </tr>
                                           </thead>
                                           <tbody>
@@ -726,7 +741,7 @@ const FarmerOrders: React.FC = () => {
                                                   </tr>
                                               ))}
                                               <tr className="bg-slate-50 dark:bg-slate-800/50">
-                                                  <td colSpan={3} className="px-4 py-3 font-bold text-slate-900 dark:text-white text-right">Grand Total:</td>
+                                                  <td colSpan={3} className="px-4 py-3 font-bold text-slate-900 dark:text-white text-right">{t('farmerOrders.grandTotal', 'Grand Total')}:</td>
                                                   <td className="px-4 py-3 text-right font-bold text-lg text-emerald-600 dark:text-emerald-400">₹{grandTotal.toLocaleString('en-IN', {maximumFractionDigits: 2})}</td>
                                               </tr>
                                           </tbody>
@@ -737,7 +752,7 @@ const FarmerOrders: React.FC = () => {
                               {/* ORDER DETAILS */}
                               <div>
                                   <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">
-                                    <Calendar className="w-4 h-4 inline mr-2" /> Dispatch Date
+                                    <Calendar className="w-4 h-4 inline mr-2" /> {t('farmerOrders.dispatchDate', 'Dispatch Date')}
                                   </label>
                                   <input 
                                       type="date" 
@@ -749,20 +764,20 @@ const FarmerOrders: React.FC = () => {
                               </div>
 
                               <div>
-                                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Buyer Name *</label>
+                                  <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">{t('farmerOrders.buyerName', 'Buyer Name')} *</label>
                                   <input 
                                       type="text" 
                                       required 
                                       value={buyerName}
                                       onChange={(e) => setBuyerName(e.target.value)}
-                                      placeholder="Enter buyer or company name"
+                                      placeholder={t('farmerOrders.buyerNamePlaceholder', 'Enter buyer or company name')}
                                       className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
                                   />
                               </div>
 
                               <div>
                                   <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-3">
-                                    <IndianRupee className="w-4 h-4 inline mr-2" /> Selling Price
+                                    <IndianRupee className="w-4 h-4 inline mr-2" /> {t('farmerOrders.sellingPrice', 'Selling Price')}
                                   </label>
                                   <div className="flex flex-col gap-3 mb-3">
                                       <label className="flex items-center gap-2 cursor-pointer">
@@ -772,7 +787,7 @@ const FarmerOrders: React.FC = () => {
                                               checked={priceMode === 'market'}
                                               onChange={() => setPriceMode('market')}
                                           />
-                                          <span className="text-sm text-slate-700 dark:text-slate-300">Use Market Price</span>
+                                          <span className="text-sm text-slate-700 dark:text-slate-300">{t('farmerOrders.useMarketPrice', 'Use Market Price')}</span>
                                       </label>
                                       <label className="flex items-center gap-2 cursor-pointer">
                                           <input 
@@ -781,7 +796,7 @@ const FarmerOrders: React.FC = () => {
                                               checked={priceMode === 'manual'}
                                               onChange={() => setPriceMode('manual')}
                                           />
-                                          <span className="text-sm text-slate-700 dark:text-slate-300">Manual Price</span>
+                                          <span className="text-sm text-slate-700 dark:text-slate-300">{t('farmerOrders.manualPrice', 'Manual Price')}</span>
                                       </label>
                                   </div>
                                   {priceMode === 'manual' && (
@@ -791,7 +806,7 @@ const FarmerOrders: React.FC = () => {
                                           step="0.01"
                                           value={manualPrice}
                                           onChange={(e) => setManualPrice(e.target.value)}
-                                          placeholder="Enter price per kg"
+                                          placeholder={t('farmerOrders.enterPricePerKg', 'Enter price per kg')}
                                           className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
                                       />
                                   )}
@@ -813,7 +828,7 @@ const FarmerOrders: React.FC = () => {
                           disabled={submitting}
                           className="flex-1 px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white font-bold rounded-lg hover:bg-slate-300 dark:hover:bg-slate-600 disabled:opacity-50"
                       >
-                          {step === 'summary' ? 'Back' : 'Cancel'}
+                          {step === 'summary' ? t('common.back', 'Back') : t('common.cancel', 'Cancel')}
                       </button>
                       <button
                           onClick={step === 'inventory' ? handleProceedToSummary : undefined}
@@ -826,7 +841,7 @@ const FarmerOrders: React.FC = () => {
                               <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
                               <>
-                                  {step === 'inventory' ? 'Next' : 'Create Order'}
+                                  {step === 'inventory' ? t('common.next', 'Next') : t('farmerOrders.createOrder', 'Create Order')}
                                   <ChevronRight className="w-4 h-4" />
                               </>
                           )}
