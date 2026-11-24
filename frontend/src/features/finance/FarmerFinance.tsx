@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useFarmerStore } from '../../stores/useFarmerStore';
 import { useMarketPrices } from '../../hooks/useMarketPrices';
@@ -9,6 +10,7 @@ import { IndianRupee, LayoutDashboard, TrendingUp, Wallet, Receipt, CreditCard }
 // REMOVED: Hardcoded MARKET_TRENDS_DB - now using useMarketPrices hook with live/simulated data
 
 const FarmerFinance: React.FC = () => {
+  const { t } = useLanguageStore();
   const { user } = useAuthStore();
   const { activeRoomId, activeProductId } = useFarmerStore();
   
@@ -102,9 +104,9 @@ const FarmerFinance: React.FC = () => {
         <div className="p-8 max-w-[1400px] mx-auto pt-16 h-[80vh] flex items-center justify-center">
            <div className="border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-16 text-center shadow-sm bg-white/50 dark:bg-slate-900/50 backdrop-blur">
               <LayoutDashboard className="w-16 h-16 text-slate-400 mx-auto mb-4 opacity-50" />
-              <h2 className="text-xl font-bold text-slate-700 dark:text-slate-200">No Target Found</h2>
+              <h2 className="text-xl font-bold text-slate-700 dark:text-slate-200">{t('farmerFinance.noTarget', 'No Target Found')}</h2>
               <p className="text-slate-500 max-w-sm mx-auto mt-2">
-                 Please select an active storage room on the Dashboard to view accurate contextual financing structurally securely.
+                 {t('farmerFinance.noTargetDesc', 'Please select an active storage room on the Dashboard to view accurate contextual financing structurally securely.')}
               </p>
            </div>
         </div>
@@ -137,16 +139,16 @@ const FarmerFinance: React.FC = () => {
        <div className="flex items-center gap-3 mb-8">
          <Wallet className="w-8 h-8 text-emerald-500" />
          <div>
-           <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Financial Overview</h1>
-           <p className="text-slate-500 dark:text-slate-400 mt-1">Estimate asset liquidity constraints determining optimal financial horizons precisely natively.</p>
+           <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{t('farmerFinance.title', 'Financial Overview')}</h1>
+           <p className="text-slate-500 dark:text-slate-400 mt-1">{t('farmerFinance.subtitle', 'Estimate asset liquidity constraints determining optimal financial horizons precisely natively.')}</p>
          </div>
       </div>
       
       {batches.length === 0 ? (
           <Card className="border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur shadow-sm text-center p-16">
              <IndianRupee className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-             <h3 className="text-lg font-bold text-slate-700 dark:text-slate-300">No Asset Data Found</h3>
-             <p className="text-slate-500 text-sm mt-2">Add inventory to this Active Room evaluating dynamic financing explicitly.</p>
+             <h3 className="text-lg font-bold text-slate-700 dark:text-slate-300">{t('farmerFinance.noAssetData', 'No Asset Data Found')}</h3>
+             <p className="text-slate-500 text-sm mt-2">{t('farmerFinance.noAssetDataDesc', 'Add inventory to this Active Room evaluating dynamic financing explicitly.')}</p>
           </Card>
       ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -157,7 +159,7 @@ const FarmerFinance: React.FC = () => {
                              <Wallet className="w-5 h-5" />
                          </div>
                      </div>
-                     <p className="text-sm font-bold text-emerald-100 uppercase tracking-widest mb-1">Current Market Value</p>
+                     <p className="text-sm font-bold text-emerald-100 uppercase tracking-widest mb-1">{t('farmerFinance.currentMarketValue', 'Current Market Value')}</p>
                      <p className="text-3xl font-extrabold tracking-tight">₹{currentGrossValue.toLocaleString()}</p>
                  </CardContent>
              </Card>
@@ -169,7 +171,7 @@ const FarmerFinance: React.FC = () => {
                              <TrendingUp className="w-5 h-5" />
                          </div>
                      </div>
-                     <p className="text-sm font-bold text-indigo-100 uppercase tracking-widest mb-1">Expected Revenue</p>
+                     <p className="text-sm font-bold text-indigo-100 uppercase tracking-widest mb-1">{t('farmerFinance.expectedRevenue', 'Expected Revenue')}</p>
                      <p className="text-3xl font-extrabold tracking-tight">₹{predictedGrossValue.toLocaleString()}</p>
                  </CardContent>
              </Card>
@@ -181,7 +183,7 @@ const FarmerFinance: React.FC = () => {
                              <Receipt className="w-5 h-5" />
                          </div>
                      </div>
-                     <p className="text-sm font-bold text-orange-100 uppercase tracking-widest mb-1">Est. Storage Charges</p>
+                     <p className="text-sm font-bold text-orange-100 uppercase tracking-widest mb-1">{t('farmerFinance.storageCharges', 'Est. Storage Charges')}</p>
                      <p className="text-3xl font-extrabold tracking-tight">₹{storageCharges.toLocaleString()}</p>
                  </CardContent>
              </Card>
@@ -193,7 +195,7 @@ const FarmerFinance: React.FC = () => {
                              <CreditCard className="w-5 h-5" />
                          </div>
                      </div>
-                     <p className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">Potential Net Profit</p>
+                     <p className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">{t('farmerFinance.potentialNetProfit', 'Potential Net Profit')}</p>
                      <p className={`text-3xl font-extrabold tracking-tight ${potentialProfit >= 0 ? 'text-emerald-500' : 'text-red-500'}`}>
                          ₹{potentialProfit.toLocaleString()}
                      </p>

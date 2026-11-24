@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useFarmerStore } from '../../stores/useFarmerStore';
@@ -9,6 +10,7 @@ import { FEATURE_FLAGS } from '../../config/features.config';
 import { convertKgToCrates } from '../../utils/units';
 
 const FarmerMarketIntelligence: React.FC = () => {
+  const { t } = useLanguageStore();
   const { user } = useAuthStore();
   const { activeRoomId, activeProductId } = useFarmerStore();
   
@@ -369,7 +371,7 @@ const FarmerMarketIntelligence: React.FC = () => {
         <div className="p-8 max-w-[1400px] mx-auto pt-16 h-[80vh] flex items-center justify-center">
            <div className="border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-16 text-center shadow-sm bg-white/50 dark:bg-slate-900/50 backdrop-blur">
               <LayoutDashboard className="w-16 h-16 text-slate-400 mx-auto mb-4 opacity-50" />
-              <h2 className="text-xl font-bold text-slate-700 dark:text-slate-200">No Target Found</h2>
+              <h2 className="text-xl font-bold text-slate-700 dark:text-slate-200">{t('farmerMarket.noTarget', 'No Target Found')}</h2>
               <p className="text-slate-500 max-w-sm mx-auto mt-2">
                  Please select an active storage room on the Dashboard to view accurate Market Predictions structurally.
               </p>
@@ -401,7 +403,7 @@ const FarmerMarketIntelligence: React.FC = () => {
       ) : displayProducts.length === 0 ? (
           <Card className="border border-slate-200 dark:border-slate-800 bg-transparent shadow-none text-center p-16">
              <PackageSearch className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-             <h3 className="text-lg font-bold text-slate-700 dark:text-slate-400">No Products Found</h3>
+             <h3 className="text-lg font-bold text-slate-700 dark:text-slate-400">{t('farmerMarket.noProducts', 'No Products Found')}</h3>
              <p className="text-slate-500 text-sm mt-2">
                Add batches to this facility to view market prices and insights.
              </p>
@@ -463,7 +465,7 @@ const FarmerMarketIntelligence: React.FC = () => {
                              <Receipt className="w-6 h-6 text-orange-600 dark:text-orange-400" />
                          </div>
                      </div>
-                     <p className="text-sm font-bold text-orange-600 dark:text-orange-400 uppercase tracking-widest mb-2">Storage Costs</p>
+                     <p className="text-sm font-bold text-orange-600 dark:text-orange-400 uppercase tracking-widest mb-2">{t('farmerMarket.storageCosts', 'Storage Costs')}</p>
                      
                      {roomDetails.size > 0 ? (
                        <div className="space-y-3">
@@ -483,14 +485,14 @@ const FarmerMarketIntelligence: React.FC = () => {
                            </div>
                          ))}
                          <div className="border-t-2 border-orange-300 dark:border-orange-700 pt-3 mt-3">
-                           <p className="text-xs text-orange-700 dark:text-orange-300 font-bold mb-1">Total Storage Cost</p>
+                           <p className="text-xs text-orange-700 dark:text-orange-300 font-bold mb-1">{t('farmerMarket.totalStorageCost', 'Total Storage Cost')}</p>
                            <p className="text-3xl font-extrabold text-orange-900 dark:text-orange-100">
                              ₹{Array.from(roomDetails.values()).reduce((a, b) => a + b.cost, 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
                            </p>
                          </div>
                        </div>
                      ) : (
-                       <p className="text-sm text-orange-700 dark:text-orange-300">No storage costs calculated</p>
+                       <p className="text-sm text-orange-700 dark:text-orange-300">{t('farmerMarket.noCostsCalculated', 'No storage costs calculated')}</p>
                      )}
                  </CardContent>
              </Card>
@@ -506,9 +508,9 @@ const FarmerMarketIntelligence: React.FC = () => {
                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                          </div>
                      </div>
-                     <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mb-2">Revenue Earned</p>
+                     <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mb-2">{t('farmerMarket.revenueEarned', 'Revenue Earned')}</p>
                      <p className="text-4xl font-extrabold tracking-tight mb-1 text-emerald-900 dark:text-emerald-100">₹{totalRevenueFromSales.toLocaleString('en-IN')}</p>
-                     <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">From orders</p>
+                     <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">{t('farmerMarket.fromOrders', 'From orders')}</p>
                  </CardContent>
              </Card>
 
@@ -520,12 +522,12 @@ const FarmerMarketIntelligence: React.FC = () => {
                              <TrendingUp className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                          </div>
                      </div>
-                     <p className="text-sm font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-4">Net Worth</p>
+                     <p className="text-sm font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-4">{t('farmerMarket.netWorth', 'Net Worth')}</p>
                      
                      <div className="space-y-3">
                        {/* Snapshot Value */}
                        <div className="bg-white/50 dark:bg-white/10 p-3 rounded-lg border border-blue-100 dark:border-blue-900/30">
-                         <p className="text-xs text-blue-600 dark:text-blue-300 font-bold mb-1">When Stored</p>
+                         <p className="text-xs text-blue-600 dark:text-blue-300 font-bold mb-1">{t('farmerMarket.whenStored', 'When Stored')}</p>
                          <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
                            ₹{netWorthSnapshot.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                          </p>
@@ -533,7 +535,7 @@ const FarmerMarketIntelligence: React.FC = () => {
                        
                        {/* Dynamic Value */}
                        <div className="bg-white/50 dark:bg-white/10 p-3 rounded-lg border border-blue-100 dark:border-blue-900/30">
-                         <p className="text-xs text-blue-600 dark:text-blue-300 font-bold mb-1">Current Market Value</p>
+                         <p className="text-xs text-blue-600 dark:text-blue-300 font-bold mb-1">{t('farmerMarket.currentMarketValue', 'Current Market Value')}</p>
                          <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
                            ₹{netWorthDynamic.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                          </p>
