@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { supabase } from '../../lib/supabase';
@@ -14,6 +15,7 @@ interface AlertItem {
 }
 
 const StakeholderAlerts: React.FC = () => {
+  const { t } = useLanguageStore();
   const { user } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
@@ -83,7 +85,7 @@ const StakeholderAlerts: React.FC = () => {
        <div className="flex items-center gap-3 mb-8">
          <Bell className="w-8 h-8 text-blue-500" />
          <div>
-           <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Investment & Activity Alerts</h1>
+           <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">{t('stakeholderAlerts.title', 'Investment & Activity Alerts')}</h1>
          </div>
       </div>
       
@@ -94,9 +96,9 @@ const StakeholderAlerts: React.FC = () => {
                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/30 mb-4">
                  <Info className="w-6 h-6 text-emerald-600" />
                </div>
-               <h3 className="text-lg font-bold text-emerald-900 dark:text-emerald-100 mb-2">No Activity Yet</h3>
+               <h3 className="text-lg font-bold text-emerald-900 dark:text-emerald-100 mb-2">{t('stakeholderAlerts.noActivityYet', 'No Activity Yet')}</h3>
                <p className="text-sm text-emerald-700 dark:text-emerald-200">{new Date().toLocaleTimeString()}</p>
-               <p className="text-emerald-600 dark:text-emerald-300 mt-2">No investment or activity notifications at this time.</p>
+               <p className="text-emerald-600 dark:text-emerald-300 mt-2">{t('stakeholderAlerts.noActivityDesc', 'No investment or activity notifications at this time.')}</p>
              </CardContent>
            </Card>
          ) : (

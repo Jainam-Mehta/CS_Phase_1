@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { Button } from '../../components/ui/Button';
@@ -28,6 +29,7 @@ interface SelectedFacilityWithAmount extends Facility {
 }
 
 const StakeholderInvestmentPreferences: React.FC = () => {
+  const { t } = useLanguageStore();
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const [states, setStates] = useState<State[]>([]);
@@ -344,9 +346,9 @@ const StakeholderInvestmentPreferences: React.FC = () => {
         <div className="mb-8 text-center">
           <div className="flex items-center justify-center gap-3 mb-2">
             <Briefcase className="h-8 w-8 text-white" />
-            <h1 className="text-3xl font-bold text-white">Investment Preferences</h1>
+            <h1 className="text-3xl font-bold text-white">{t('stakeholderInvestments.title', 'Investment Preferences')}</h1>
           </div>
-          <p className="text-white/90">Tell us where you'd like to invest</p>
+          <p className="text-white/90">{t('stakeholderInvestments.subtitle', "Tell us where you'd like to invest")}</p>
         </div>
 
         {success ? (
@@ -369,7 +371,7 @@ const StakeholderInvestmentPreferences: React.FC = () => {
             {/* Section 1: State Selection */}
             <Card variant="default">
               <CardHeader>
-                <CardTitle className="text-gray-900 dark:text-white">Select State</CardTitle>
+                <CardTitle className="text-gray-900 dark:text-white">{t('stakeholderInvestments.selectState', 'Select State')}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="relative">
@@ -394,7 +396,7 @@ const StakeholderInvestmentPreferences: React.FC = () => {
             {selectedStateId && facilities.length > 0 && (
               <Card variant="default">
                 <CardHeader>
-                  <CardTitle className="text-gray-900 dark:text-white">Available Facilities</CardTitle>
+                  <CardTitle className="text-gray-900 dark:text-white">{t('stakeholderInvestments.availableFacilities', 'Available Facilities')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -419,13 +421,13 @@ const StakeholderInvestmentPreferences: React.FC = () => {
                             {facility.name}
                           </h3>
                           <div className="space-y-1 text-sm text-gray-600 dark:text-gray-400">
-                            <p><span className="font-medium">Owner:</span> {facility.ownerName}</p>
-                            <p><span className="font-medium">Site:</span> {facility.siteName}</p>
-                            <p><span className="font-medium">District:</span> {facility.district}</p>
+                            <p><span className="font-medium">{t('stakeholderInvestments.owner', 'Owner:')}</span> {facility.ownerName}</p>
+                            <p><span className="font-medium">{t('stakeholderInvestments.site', 'Site:')}</span> {facility.siteName}</p>
+                            <p><span className="font-medium">{t('stakeholderInvestments.district', 'District:')}</span> {facility.district}</p>
                             <p><span className="font-medium">State:</span> {facility.state}</p>
-                            <p><span className="font-medium">Rooms:</span> {facility.roomCount}</p>
+                            <p><span className="font-medium">{t('stakeholderInvestments.rooms', 'Rooms:')}</span> {facility.roomCount}</p>
                             {facility.totalCapacity > 0 && (
-                              <p><span className="font-medium">Capacity:</span> {facility.totalCapacity.toLocaleString()} kg</p>
+                              <p><span className="font-medium">{t('stakeholderInvestments.capacity', 'Capacity:')}</span> {facility.totalCapacity.toLocaleString()} kg</p>
                             )}
                           </div>
                         </div>
@@ -464,7 +466,7 @@ const StakeholderInvestmentPreferences: React.FC = () => {
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Investment:</span>
+                          <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('stakeholderInvestments.investment', 'Investment:')}</span>
                           <div className="relative">
                             <span className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-600 dark:text-gray-400">₹</span>
                             <input

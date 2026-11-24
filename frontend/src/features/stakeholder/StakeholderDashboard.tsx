@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -12,6 +13,7 @@ import {
 interface FullAccessDashboardProps {}
 
 const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
+  const { t } = useLanguageStore();
   const { facilityId } = useParams<{ facilityId: string }>();
   const navigate = useNavigate();
   const { user } = useAuthStore();
@@ -167,9 +169,9 @@ const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
      return (
       <div className="flex flex-col items-center justify-center h-[calc(100vh-64px)] bg-slate-50 dark:bg-slate-900">
          <AlertCircle className="w-16 h-16 text-rose-500 mb-4" />
-         <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Access Denied</h2>
-         <p className="text-slate-500 max-w-md text-center mt-2">You do not have active investment access to this facility.</p>
-         <button onClick={() => navigate('/stakeholder/map')} className="mt-6 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">Return to Map</button>
+         <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{t('stakeholderDashboard.accessDenied', 'Access Denied')}</h2>
+         <p className="text-slate-500 max-w-md text-center mt-2">{t('stakeholderDashboard.accessDeniedDesc', 'You do not have active investment access to this facility.')}</p>
+         <button onClick={() => navigate('/stakeholder/map')} className="mt-6 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium">{t('stakeholderDashboard.returnToMap', 'Return to Map')}</button>
       </div>
      );
   }
@@ -215,7 +217,7 @@ const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
 
         <div className="flex items-center gap-3 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0">
           <div className="flex flex-col">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-1 px-1">Generate Report</label>
+          <label className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-1 px-1">{t('stakeholderDashboard.generateReport', 'Generate Report')}</label>
           <div className="flex bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-1 shadow-sm">
              <button onClick={() => handleExport('Monthly', 'PDF')} className="px-4 py-2 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-slate-300 transition-colors">Monthly</button>
              <button onClick={() => handleExport('Quarterly', 'Excel')} className="px-4 py-2 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-slate-300 transition-colors">Quarterly</button>
@@ -229,16 +231,16 @@ const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
         {/* Core Financial KPIs */}
         <div className="lg:col-span-1 space-y-6">
            <div className="bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-700 rounded-3xl p-6 shadow-sm">
-             <h4 className="text-slate-600 dark:text-slate-300 font-medium uppercase tracking-wider text-xs mb-2">Facility Details</h4>
+             <h4 className="text-slate-600 dark:text-slate-300 font-medium uppercase tracking-wider text-xs mb-2">{t('stakeholderDashboard.facilityDetails', 'Facility Details')}</h4>
              <div className="text-2xl font-bold text-slate-900 dark:text-white mb-4">{facility.facility_name}</div>
              
              <div className="flex justify-between items-end">
                <div>
-                 <p className="text-slate-500 dark:text-slate-400 text-xs uppercase mb-1">Location</p>
+                 <p className="text-slate-500 dark:text-slate-400 text-xs uppercase mb-1">{t('stakeholderDashboard.location', 'Location')}</p>
                  <p className="font-semibold text-slate-800 dark:text-slate-200">{districtStr}, {stateStr}</p>
                </div>
                <div className="text-right">
-                 <p className="text-slate-500 dark:text-slate-400 text-xs uppercase mb-1">Capacity</p>
+                 <p className="text-slate-500 dark:text-slate-400 text-xs uppercase mb-1">{t('stakeholderDashboard.capacity', 'Capacity')}</p>
                  <p className="font-semibold text-slate-800 dark:text-slate-200">{(facility.total_capacity_kg || 0).toLocaleString()} kg</p>
                </div>
              </div>
@@ -251,19 +253,19 @@ const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
                  <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-900/20 rounded-2xl flex items-center justify-center text-emerald-500">
                     <Leaf className="w-6 h-6" />
                  </div>
-                 <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 font-bold px-3 py-1 text-xs rounded-full uppercase">Certified</span>
+                 <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 font-bold px-3 py-1 text-xs rounded-full uppercase">{t('stakeholderDashboard.certified', 'Certified')}</span>
                </div>
                
-               <h4 className="text-slate-500 dark:text-slate-400 font-medium text-xs uppercase tracking-wider mb-1">Total CC Earned</h4>
+               <h4 className="text-slate-500 dark:text-slate-400 font-medium text-xs uppercase tracking-wider mb-1">{t('stakeholderDashboard.totalCCEarned', 'Total CC Earned')}</h4>
                <div className="text-4xl font-black text-slate-900 dark:text-white mb-4">{estCarbonCredits.toLocaleString()} <span className="text-xl text-emerald-500 font-medium">CC</span></div>
                
                <div className="grid grid-cols-2 gap-2 mb-4">
                  <div className="bg-slate-50 dark:bg-slate-900 p-2 rounded-xl border border-slate-100 dark:border-slate-700/50">
-                    <span className="text-[10px] text-slate-400 uppercase font-semibold">CO2 Saved</span>
+                    <span className="text-[10px] text-slate-400 uppercase font-semibold">{t('stakeholderDashboard.co2Saved', 'CO2 Saved')}</span>
                     <div className="text-sm font-bold text-slate-700 dark:text-slate-200">{(estCarbonCredits * 1.5).toLocaleString()} Tons</div>
                  </div>
                  <div className="bg-emerald-50 dark:bg-emerald-900/10 p-2 rounded-xl border border-emerald-100 dark:border-emerald-800/30">
-                    <span className="text-[10px] text-emerald-600/70 dark:text-emerald-400 uppercase font-semibold">Est. Value</span>
+                    <span className="text-[10px] text-emerald-600/70 dark:text-emerald-400 uppercase font-semibold">{t('stakeholderDashboard.estValue', 'Est. Value')}</span>
                     <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300">₹{(estCarbonCredits * 3500).toLocaleString()}</div>
                  </div>
                </div>
@@ -271,7 +273,7 @@ const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
              </div>
              
              <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-700">
-                <span className="text-[10px] text-slate-400 uppercase font-bold tracking-widest block mb-2">Historical Growth Trend</span>
+                <span className="text-[10px] text-slate-400 uppercase font-bold tracking-widest block mb-2">{t('stakeholderDashboard.historicalGrowthTrend', 'Historical Growth Trend')}</span>
                 <div className="w-full h-10 flex items-end justify-between gap-1">
                    {[10, 15, 25, 30, 45, 60, 85, 100].map((h, i) => (
                       <div key={i} className="flex-1 bg-emerald-100 dark:bg-emerald-900/30 rounded-t-sm relative group hover:bg-emerald-500 transition-colors" style={{ height: `${h}%` }}>
@@ -290,10 +292,10 @@ const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
            <div className="bg-white/60 dark:bg-slate-800/60 backdrop-blur-3xl border border-slate-200 dark:border-slate-700 rounded-3xl p-6 md:p-8 flex flex-col justify-between shadow-sm">
              <div>
                <div className="flex justify-between items-start mb-2">
-                 <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2"><Package className="w-5 h-5 text-blue-500"/> Storage Occupancy</h3>
+                 <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2"><Package className="w-5 h-5 text-blue-500"/> {t('stakeholderDashboard.storageOccupancy', 'Storage Occupancy')}</h3>
                  <span className="bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 font-bold px-3 py-1 rounded-full text-sm">{occPct.toFixed(1)}%</span>
                </div>
-               <p className="text-sm text-slate-500">Total volumetric usage against aggregate active chambers.</p>
+               <p className="text-sm text-slate-500">{t('stakeholderDashboard.storageOccupancyDesc', 'Total volumetric usage against aggregate active chambers.')}</p>
              </div>
              
              <div className="mt-8">
@@ -316,17 +318,17 @@ const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
            <div className="grid grid-cols-2 gap-4">
              <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 shadow-sm flex flex-col justify-center">
                 <div className="w-10 h-10 bg-rose-50 dark:bg-rose-900/20 rounded-xl flex items-center justify-center text-rose-500 mb-3"><Thermometer className="w-5 h-5"/></div>
-                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">Avg Core Temp</p>
+                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">{t('stakeholderDashboard.avgCoreTemp', 'Avg Core Temp')}</p>
                 <div className="text-2xl font-black text-slate-900 dark:text-white">{telemetry.temperature}°C</div>
              </div>
              <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 shadow-sm flex flex-col justify-center">
                 <div className="w-10 h-10 bg-sky-50 dark:bg-sky-900/20 rounded-xl flex items-center justify-center text-sky-500 mb-3"><Droplets className="w-5 h-5"/></div>
-                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">Avg Humidity</p>
+                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">{t('stakeholderDashboard.avgHumidity', 'Avg Humidity')}</p>
                 <div className="text-2xl font-black text-slate-900 dark:text-white">{telemetry.humidity}%</div>
              </div>
              <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 shadow-sm flex flex-col justify-center">
                 <div className="w-10 h-10 bg-amber-50 dark:bg-amber-900/20 rounded-xl flex items-center justify-center text-amber-500 mb-3"><Zap className="w-5 h-5"/></div>
-                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">Daily Energy</p>
+                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider mb-1">{t('stakeholderDashboard.dailyEnergy', 'Daily Energy')}</p>
                 <div className="text-2xl font-black text-slate-900 dark:text-white">{telemetry.energyKwh} <span className="text-sm font-medium text-slate-400">kWh</span></div>
              </div>
              <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 shadow-sm flex flex-col justify-center">
@@ -344,7 +346,7 @@ const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-sm">
            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white">AI Revenue Forecast</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">{t('stakeholderDashboard.aiRevenueForecast', 'AI Revenue Forecast')}</h3>
               <BarChart4 className="text-indigo-500 w-5 h-5" />
            </div>
            
@@ -384,8 +386,8 @@ const StakeholderDashboard: React.FC<FullAccessDashboardProps> = () => {
                  <div className="w-16 h-16 bg-emerald-50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mb-3">
                    <Activity className="w-8 h-8 text-emerald-500" />
                  </div>
-                 <p className="text-slate-600 dark:text-slate-300 font-medium">No unresolved incidents.</p>
-                 <p className="text-xs text-slate-400 mt-1">Facility operations are nominal.</p>
+                 <p className="text-slate-600 dark:text-slate-300 font-medium">{t('stakeholderDashboard.noIncidents', 'No unresolved incidents.')}</p>
+                 <p className="text-xs text-slate-400 mt-1">{t('stakeholderDashboard.operationsNominal', 'Facility operations are nominal.')}</p>
               </div>
             ) : (
               <div className="space-y-4">
