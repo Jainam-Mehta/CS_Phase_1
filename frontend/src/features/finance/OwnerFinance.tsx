@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useSiteStore } from '../../stores/useSiteStore';
@@ -9,6 +10,7 @@ import { convertKgToCrates } from '../../utils/units';
 
 
 const OwnerFinance: React.FC = () => {
+  const { t } = useLanguageStore();
   const { user } = useAuthStore();
   const { selectedFacilityId, selectedRoomId } = useSiteStore();
   const [loading, setLoading] = useState(true);
@@ -582,7 +584,7 @@ const OwnerFinance: React.FC = () => {
   if (!selectedFacilityId) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center h-full">
-        <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">No Site Selected</h3>
+        <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">{t('ownerFinance.noSiteSelected', 'No Site Selected')}</h3>
         <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-6">
           Please select a site from the dropdown to view financial data.
         </p>
@@ -628,7 +630,7 @@ const OwnerFinance: React.FC = () => {
         <Card variant="default" className="border-l-4 border-l-emerald-500">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Revenue</h3>
+              <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerFinance.totalRevenue', 'Total Revenue')}</h3>
               <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
                 <IndianRupee className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               </div>
@@ -643,7 +645,7 @@ const OwnerFinance: React.FC = () => {
         <Card variant="default" className="border-l-4 border-l-purple-500">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Active Farmers</h3>
+              <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerFinance.activeFarmers', 'Active Farmers')}</h3>
               <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
                 <Users className="w-5 h-5 text-purple-600 dark:text-purple-400" />
               </div>
@@ -662,7 +664,7 @@ const OwnerFinance: React.FC = () => {
       <Card variant="default">
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Revenue by Farmer</CardTitle>
+            <CardTitle>{t('ownerFinance.revenueByFarmer', 'Revenue by Farmer')}</CardTitle>
             <div className="flex items-center gap-4 text-sm">
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-slate-400" />
@@ -676,12 +678,12 @@ const OwnerFinance: React.FC = () => {
             <table className="w-full text-sm">
               <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
                 <tr>
-                  <th className="px-6 py-4 text-left font-semibold text-slate-700 dark:text-slate-300">Farmer Name</th>
-                  <th className="px-6 py-4 text-left font-semibold text-slate-700 dark:text-slate-300">Room</th>
-                  <th className="px-6 py-4 text-right font-semibold text-slate-700 dark:text-slate-300">Crates Stored</th>
-                  <th className="px-6 py-4 text-right font-semibold text-slate-700 dark:text-slate-300">Unpaid Revenue</th>
-                  <th className="px-6 py-4 text-right font-semibold text-slate-700 dark:text-slate-300">Total Revenue</th>
-                  <th className="px-6 py-4 text-center font-semibold text-slate-700 dark:text-slate-300">Status</th>
+                  <th className="px-6 py-4 text-left font-semibold text-slate-700 dark:text-slate-300">{t('ownerFinance.farmerName', 'Farmer Name')}</th>
+                  <th className="px-6 py-4 text-left font-semibold text-slate-700 dark:text-slate-300">{t('ownerFinance.room', 'Room')}</th>
+                  <th className="px-6 py-4 text-right font-semibold text-slate-700 dark:text-slate-300">{t('ownerFinance.cratesStored', 'Crates Stored')}</th>
+                  <th className="px-6 py-4 text-right font-semibold text-slate-700 dark:text-slate-300">{t('ownerFinance.unpaidRevenue', 'Unpaid Revenue')}</th>
+                  <th className="px-6 py-4 text-right font-semibold text-slate-700 dark:text-slate-300">{t('ownerFinance.totalRevenue', 'Total Revenue')}</th>
+                  <th className="px-6 py-4 text-center font-semibold text-slate-700 dark:text-slate-300">{t('ownerFinance.status', 'Status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -730,7 +732,7 @@ const OwnerFinance: React.FC = () => {
               </tbody>
               <tfoot className="bg-slate-50 dark:bg-slate-800/50 border-t-2 border-slate-300 dark:border-slate-600">
                 <tr>
-                  <td className="px-6 py-4 font-bold text-slate-900 dark:text-white">TOTAL</td>
+                  <td className="px-6 py-4 font-bold text-slate-900 dark:text-white">{t('ownerFinance.total', 'TOTAL')}</td>
                   <td className="px-6 py-4"></td>
                   <td className="px-6 py-4 text-right font-bold text-slate-900 dark:text-white">
                     {formatNumber(financeData?.totalCrates)}

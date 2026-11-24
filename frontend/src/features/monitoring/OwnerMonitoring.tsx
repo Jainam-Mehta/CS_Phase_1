@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import { Activity, Users, Radio, Thermometer, Droplets, Battery, MapPin, Gauge, Wind, ArchiveX, ShieldAlert, BadgeCheck, Wrench, Plus, X, Zap, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useSiteStore } from '../../stores/useSiteStore';
@@ -35,6 +36,7 @@ const AVAILABLE_SENSOR_TYPES = [
 ];
 
 const OwnerMonitoring: React.FC = () => {
+  const { t } = useLanguageStore();
   const { user } = useAuthStore();
   const { selectedFacilityId, selectedRoomId, setSelectedRoomId } = useSiteStore();
   const [loading, setLoading] = useState(true);
@@ -398,7 +400,7 @@ const OwnerMonitoring: React.FC = () => {
   if (!selectedFacilityId) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center h-full">
-        <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">No Site Selected</h3>
+        <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">{t('ownerMonitoring.noSiteSelected', 'No Site Selected')}</h3>
         <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-6">
           Please select a site from the dropdown in the top header.
         </p>
@@ -459,14 +461,14 @@ const OwnerMonitoring: React.FC = () => {
         </div>
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Last Refreshed</p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest">{t('ownerMonitoring.lastRefreshed', 'Last Refreshed')}</p>
             <p className="text-sm font-medium text-slate-700 dark:text-slate-300 mt-1">{lastRefreshTime.toLocaleString()}</p>
           </div>
           <button 
             onClick={handleManualRefresh}
             disabled={isManualRefreshing}
             className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-slate-400 text-white rounded-lg font-medium transition-colors text-sm"
-            title="Manually refresh sensor data"
+            title={t('ownerMonitoring.refreshSensorData', 'Manually refresh sensor data')}
           >
             <svg 
               className={`w-4 h-4 ${isManualRefreshing ? 'animate-spin' : ''}`}
@@ -490,7 +492,7 @@ const OwnerMonitoring: React.FC = () => {
             <Radio className="w-6 h-6 text-blue-600 dark:text-blue-400" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Active Sensors</h3>
+            <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('ownerMonitoring.activeSensors', 'Active Sensors')}</h3>
             <p className="text-3xl font-bold text-slate-900 dark:text-white">{activeSensors}</p>
           </div>
         </div>
@@ -500,7 +502,7 @@ const OwnerMonitoring: React.FC = () => {
             <Activity className="w-6 h-6 text-slate-600 dark:text-slate-400" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Network Status</h3>
+            <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('ownerMonitoring.networkStatus', 'Network Status')}</h3>
             <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2">
               {isNetworkConnected ? 'Connected' : 'Disconnected'}
             </p>
@@ -514,7 +516,7 @@ const OwnerMonitoring: React.FC = () => {
           {sensorAverages.avg_temperature !== null && (
             <div className="bg-gradient-to-br from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 rounded-2xl p-6 shadow-sm border border-red-200 dark:border-red-800">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-medium text-red-600 dark:text-red-400 uppercase tracking-wider">Average Temperature</h3>
+                <h3 className="text-sm font-medium text-red-600 dark:text-red-400 uppercase tracking-wider">{t('ownerMonitoring.avgTemperature', 'Average Temperature')}</h3>
                 <Thermometer className="w-5 h-5 text-red-500" />
               </div>
               <p className="text-4xl font-bold text-red-900 dark:text-red-100">{sensorAverages.avg_temperature}°C</p>
@@ -527,7 +529,7 @@ const OwnerMonitoring: React.FC = () => {
           {sensorAverages.avg_humidity !== null && (
             <div className="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/20 dark:to-cyan-900/20 rounded-2xl p-6 shadow-sm border border-blue-200 dark:border-blue-800">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wider">Average Humidity</h3>
+                <h3 className="text-sm font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wider">{t('ownerMonitoring.avgHumidity', 'Average Humidity')}</h3>
                 <Droplets className="w-5 h-5 text-blue-500" />
               </div>
               <p className="text-4xl font-bold text-blue-900 dark:text-blue-100">{sensorAverages.avg_humidity}%</p>
@@ -542,7 +544,7 @@ const OwnerMonitoring: React.FC = () => {
       {/* Sensor Table */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Sensor Directory</h2>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t('ownerMonitoring.sensorDirectory', 'Sensor Directory')}</h2>
           <button 
             onClick={() => setShowAddSensorModal(true)}
             className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-medium transition-colors text-sm"
@@ -555,11 +557,11 @@ const OwnerMonitoring: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700">
-                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sr No</th>
+                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerMonitoring.srNo', 'Sr No')}</th>
                 <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Icon</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sensor Name</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Reading</th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerMonitoring.sensorName', 'Sensor Name')}</th>
+                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerMonitoring.reading', 'Reading')}</th>
+                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('ownerMonitoring.status', 'Status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -639,7 +641,7 @@ const OwnerMonitoring: React.FC = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-md w-full">
             <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-700">
-              <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Add New Sensor</h2>
+              <h2 className="text-xl font-semibold text-slate-900 dark:text-white">{t('ownerMonitoring.addNewSensor', 'Add New Sensor')}</h2>
               <button 
                 onClick={() => setShowAddSensorModal(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
