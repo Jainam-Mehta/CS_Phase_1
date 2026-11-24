@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useFarmerStore } from '../../stores/useFarmerStore';
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import { supabase } from '../../lib/supabase';
 import { Gauge } from './components/Gauge';
 import { 
@@ -61,6 +62,7 @@ export default function FarmerDashboard() {
 function FarmerDashboardCore() {
   const { user } = useAuthStore();
   const { activeRoomId, setActiveRoomId } = useFarmerStore();
+  const { t } = useLanguageStore();
   // Note: Products no longer used - removed product selector from UI
   
   const [loading, setLoading] = useState(true);
@@ -133,6 +135,7 @@ function FarmerDashboardCore() {
           .order('requested_at', { ascending: false });
 
         const approvedRooms: any[] = [];
+        const seenRoomIds = new Set<string>(); // Track unique rooms
         let pFound = false;
         let pDetails: any = null;
 
@@ -148,12 +151,16 @@ function FarmerDashboardCore() {
               const r = roomData;
               const fac = Array.isArray(r.sites) ? r.sites[0] : r.sites;
               if (log.status === 'Approved' && fac) {
-                approvedRooms.push({
-                  roomId: r.id,
-                  roomName: r.room_name || r.room_code || 'Kullu Storage A',
-                  facilityId: fac.id,
-                  facilityName: fac.facility_name || 'Kullu Storage A'
-                });
+                // Only add if we haven't seen this room before (deduplication)
+                if (!seenRoomIds.has(r.id)) {
+                  seenRoomIds.add(r.id);
+                  approvedRooms.push({
+                    roomId: r.id,
+                    roomName: r.room_name || r.room_code || 'Kullu Storage A',
+                    facilityId: fac.id,
+                    facilityName: fac.facility_name || 'Kullu Storage A'
+                  });
+                }
               } else if (log.status === 'Pending' && fac) {
                 pFound = true;
                 if (!pDetails) {
@@ -686,7 +693,7 @@ function FarmerDashboardCore() {
              <div className="flex items-center justify-center min-h-screen">
                <div className="text-center">
                 <Clock className="w-20 h-20 text-yellow-500 animate-pulse mx-auto mb-6" />
-                <h1 className="text-4xl font-bold text-gray-900 dark:text-gray-100">Waiting for Approval</h1>
+                <h1 className="text-4xl font-bold text-gray-900 dark:text-gray-100">{t('farmerDashboard.waitingForApproval', 'Waiting for Approval')}</h1>
                </div>
              </div>
          );
@@ -694,8 +701,8 @@ function FarmerDashboardCore() {
      return (
         <div className="p-8 max-w-4xl mx-auto text-center pt-16">
            <Package className="w-16 h-16 text-purple-500 mx-auto mb-6" />
-           <h1 className="text-2xl font-bold mb-3">No Approved Rooms</h1>
-           <p className="text-slate-500">You do not have access to any storage rooms yet.</p>
+           <h1 className="text-2xl font-bold mb-3">{t('farmerDashboard.noApprovedRooms', 'No Approved Rooms')}</h1>
+           <p className="text-slate-500">{t('farmerDashboard.noStorageAccess', 'You do not have access to any storage rooms yet.')}</p>
         </div>
      );
   }
@@ -755,7 +762,7 @@ function FarmerDashboardCore() {
        <Card className="border border-slate-200 shadow-sm bg-white overflow-visible z-10">
           <CardContent className="p-4 flex flex-col md:flex-row gap-4">
              <div className="flex-1 relative">
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Facility</label>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">{t('common.facility', 'Facility')}</label>
                 <div className="relative">
                   <select 
                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg p-3 font-semibold outline-none focus:ring-2 focus:ring-primary-500 appearance-none"
@@ -768,7 +775,7 @@ function FarmerDashboardCore() {
                 </div>
              </div>
              <div className="flex-1 relative">
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Storage Room</label>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">{t('common.storageRoom', 'Storage Room')}</label>
                 <div className="relative">
                   <select 
                      className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-lg p-3 font-semibold outline-none focus:ring-2 focus:ring-primary-500 appearance-none"
@@ -776,7 +783,7 @@ function FarmerDashboardCore() {
                      onChange={(e) => handleRoomChange(e.target.value)}
                   >
                      {roomOptions.length === 0 ? (
-                       <option value="">No rooms available</option>
+                       <option value="">{t('common.noRoomsAvailable', 'No rooms available')}</option>
                      ) : (
                        roomOptions.map(r => (<option key={r.roomId} value={r.roomId}>{r.roomName}</option>))
                      )}
@@ -789,8 +796,8 @@ function FarmerDashboardCore() {
 
        {!selectedFacilityId || !activeRoomId ? (
            <div className="p-12 text-center border-2 border-dashed border-slate-300 rounded-xl mt-8">
-               <h2 className="text-xl font-bold text-slate-600">Select a Room</h2>
-               <p className="text-slate-500">Please select a facility and room above to view storage conditions.</p>
+               <h2 className="text-xl font-bold text-slate-600">{t('farmerDashboard.selectRoom', 'Select a Room')}</h2>
+               <p className="text-slate-500">{t('farmerDashboard.selectRoomDesc', 'Please select a facility and room above to view storage conditions.')}</p>
            </div>
        ) : (
            <div className="space-y-6 pt-2">
@@ -803,10 +810,10 @@ function FarmerDashboardCore() {
                          <ThermometerSun className="w-7 h-7 text-blue-600" />
                        </div>
                        {liveConditions ? (
-                           <Gauge value={liveConditions.temp} min={-10} max={30} label="Temperature" unit="C" gradientColors={['#3b82f6', '#ef4444']} />
-                       ) : <Gauge value={0} min={-10} max={30} label="Temperature" unit="C" gradientColors={['#3b82f6', '#ef4444']} />}
+                           <Gauge value={liveConditions.temp} min={-10} max={30} label={t('common.temperature', 'Temperature')} unit="°C" gradientColors={['#3b82f6', '#ef4444']} />
+                       ) : <Gauge value={0} min={-10} max={30} label={t('common.temperature', 'Temperature')} unit="°C" gradientColors={['#3b82f6', '#ef4444']} />}
                        <p className="text-xs font-semibold mt-4 text-slate-600">
-                         Status: <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${tempEval.style}`}>{tempEval.status}</span>
+                         {t('common.status', 'Status')}: <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${tempEval.style}`}>{tempEval.status}</span>
                        </p>
                     </CardContent>
                  </Card>
@@ -816,10 +823,10 @@ function FarmerDashboardCore() {
                          <Droplets className="w-7 h-7 text-emerald-600" />
                        </div>
                        {liveConditions ? (
-                           <Gauge value={liveConditions.hum} min={0} max={100} label="Humidity" unit="%" gradientColors={['#22c55e', '#f97316']} />
-                       ) : <Gauge value={0} min={0} max={100} label="Humidity" unit="%" gradientColors={['#22c55e', '#f97316']} />}
+                           <Gauge value={liveConditions.hum} min={0} max={100} label={t('common.humidity', 'Humidity')} unit="%" gradientColors={['#22c55e', '#f97316']} />
+                       ) : <Gauge value={0} min={0} max={100} label={t('common.humidity', 'Humidity')} unit="%" gradientColors={['#22c55e', '#f97316']} />}
                        <p className="text-xs font-semibold mt-4 text-slate-600">
-                         Status: <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${humEval.style}`}>{humEval.status}</span>
+                         {t('common.status', 'Status')}: <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${humEval.style}`}>{humEval.status}</span>
                        </p>
                     </CardContent>
                  </Card>
@@ -829,7 +836,7 @@ function FarmerDashboardCore() {
                     <Card className="flex-1 shadow-sm border-slate-200">
                        <CardContent className="p-6 flex justify-between items-center h-full">
                           <div>
-                             <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Energy Consumed</p>
+                             <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('farmerDashboard.energyConsumed', 'Energy Consumed')}</p>
                              <p className="text-3xl font-black mt-2 text-slate-800">{energyData.length > 0 ? `${energyData[energyData.length - 1].total_kwh.toFixed(1)} kWh` : '0 kWh'}</p>
                           </div>
                           <div className="p-4 bg-amber-50 text-amber-500 rounded-2xl"><Zap className="w-8 h-8"/></div>
@@ -838,7 +845,7 @@ function FarmerDashboardCore() {
                     <Card className="flex-1 shadow-sm border-slate-200">
                        <CardContent className="p-6 flex justify-between items-center h-full">
                           <div>
-                             <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Live Timestamp</p>
+                             <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('farmerDashboard.liveTimestamp', 'Live Timestamp')}</p>
                              <p className="text-lg font-bold text-slate-800 mt-2 leading-tight">
                                 {liveTimestamp}
                              </p>
@@ -854,12 +861,12 @@ function FarmerDashboardCore() {
                     <Card className="flex-1 shadow-sm border-slate-200 w-full">
                        <CardContent className="p-6 flex justify-between items-center h-full group w-full">
                           <div>
-                             <p className="text-xs font-bold text-slate-500 uppercase tracking-widest group-hover:text-primary-600 transition-colors">Door Monitor</p>
+                             <p className="text-xs font-bold text-slate-500 uppercase tracking-widest group-hover:text-primary-600 transition-colors">{t('farmerDashboard.doorMonitor', 'Door Monitor')}</p>
                              <div className="flex items-center gap-3 mt-2">
-                               <p className="text-3xl font-black text-slate-800">{displayDoorStats.status}</p>
+                               <p className="text-3xl font-black text-slate-800">{displayDoorStats.status === 'Open' ? t('common.open', 'Open') : displayDoorStats.status === 'Closed' ? t('common.closed', 'Closed') : displayDoorStats.status}</p>
                                {displayDoorStats.status === 'Open' && <span className="relative flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span></span>}
                              </div>
-                             <p className="text-xs font-medium text-slate-500 mt-1">Opened {displayDoorStats.count} times today</p>
+                             <p className="text-xs font-medium text-slate-500 mt-1">{t('farmerDashboard.opened', 'Opened')} {displayDoorStats.count} {t('farmerDashboard.timesToday', 'times today')}</p>
                           </div>
                           <div className="p-4 bg-slate-50 text-slate-600 rounded-2xl"><DoorOpen className="w-8 h-8"/></div>
                        </CardContent>
@@ -869,11 +876,11 @@ function FarmerDashboardCore() {
                        <CardContent className="p-6 flex flex-col gap-3 w-full">
                           <div className="flex items-center gap-3">
                              <div className="flex flex-col gap-3 flex-1">
-                                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Last Reading</p>
-                                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{lastSensorReadingTime ? lastSensorReadingTime.toLocaleDateString() : 'No Date'}</p>
-                                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{lastSensorReadingTime ? lastSensorReadingTime.toLocaleTimeString() : 'No Time'}</p>
-                                <p className="text-xs font-medium text-slate-500">When sensor data</p>
-                                <p className="text-xs font-medium text-slate-500">was received</p>
+                                <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('farmerDashboard.lastReading', 'Last Reading')}</p>
+                                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{lastSensorReadingTime ? lastSensorReadingTime.toLocaleDateString() : t('farmerDashboard.noDate', 'No Date')}</p>
+                                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{lastSensorReadingTime ? lastSensorReadingTime.toLocaleTimeString() : t('farmerDashboard.noTime', 'No Time')}</p>
+                                <p className="text-xs font-medium text-slate-500">{t('farmerDashboard.whenSensorData', 'When sensor data')}</p>
+                                <p className="text-xs font-medium text-slate-500">{t('farmerDashboard.wasReceived', 'was received')}</p>
                              </div>
                              <div className={`p-4 rounded-2xl flex-shrink-0 ${lastSensorReadingTime ? 'bg-emerald-50 text-emerald-500' : 'bg-slate-50 text-slate-400'}`}>
                                 {lastSensorReadingTime ? <CheckCircle2 className="w-8 h-8"/> : <Clock className="w-8 h-8" />}
@@ -887,7 +894,7 @@ function FarmerDashboardCore() {
               {/* 6. CHARTS SECTION */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
                  <Card className="shadow-sm border-slate-200">
-                    <CardHeader><CardTitle className="text-sm text-slate-500 font-bold uppercase tracking-widest">Temperature History</CardTitle></CardHeader>
+                    <CardHeader><CardTitle className="text-sm text-slate-500 font-bold uppercase tracking-widest">{t('farmerDashboard.temperatureHistory', 'Temperature History')}</CardTitle></CardHeader>
                     <CardContent className="h-72">
                        {displayTemperatureHistory.length > 0 ? (
                            <ResponsiveContainer width="100%" height="100%">
@@ -902,12 +909,12 @@ function FarmerDashboardCore() {
                              </AreaChart>
                            </ResponsiveContainer>
                        ) : (
-                           <div className="flex items-center justify-center h-full text-slate-400">No temperature data available</div>
+                           <div className="flex items-center justify-center h-full text-slate-400">{t('farmerDashboard.noTemperatureData', 'No temperature data available')}</div>
                        )}
                     </CardContent>
                  </Card>
                  <Card className="shadow-sm border-slate-200">
-                    <CardHeader><CardTitle className="text-sm text-slate-500 font-bold uppercase tracking-widest">Air Humidity Profile</CardTitle></CardHeader>
+                    <CardHeader><CardTitle className="text-sm text-slate-500 font-bold uppercase tracking-widest">{t('farmerDashboard.humidityProfile', 'Air Humidity Profile')}</CardTitle></CardHeader>
                     <CardContent className="h-72">
                        {displayHumidityHistory.length > 0 ? (
                            <ResponsiveContainer width="100%" height="100%">
@@ -920,7 +927,7 @@ function FarmerDashboardCore() {
                              </AreaChart>
                            </ResponsiveContainer>
                        ) : (
-                           <div className="flex items-center justify-center h-full text-slate-400">No humidity data available</div>
+                           <div className="flex items-center justify-center h-full text-slate-400">{t('farmerDashboard.noHumidityData', 'No humidity data available')}</div>
                        )}
                     </CardContent>
                  </Card>

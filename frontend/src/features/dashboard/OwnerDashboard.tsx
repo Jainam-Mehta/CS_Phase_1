@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useSiteStore } from '../../stores/useSiteStore';
@@ -11,6 +12,7 @@ import { convertKgToCrates } from '../../utils/units';
 
 const OwnerDashboard: React.FC = () => {
   const { user } = useAuthStore();
+  const { t } = useLanguageStore();
   const { selectedFacilityId, selectedRoomId } = useSiteStore();
   const [loading, setLoading] = useState(true);
 
@@ -653,9 +655,9 @@ const OwnerDashboard: React.FC = () => {
   if (!selectedFacilityId) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center h-full">
-        <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">No Site Selected</h3>
+        <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">{t('ownerDashboard.noSiteSelected', 'No Site Selected')}</h3>
         <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-6">
-          Please select a site from the dropdown in the top header.
+          {t('ownerDashboard.selectSiteHeader', 'Please select a site from the dropdown in the top header.')}
         </p>
       </div>
     );
@@ -669,7 +671,7 @@ const OwnerDashboard: React.FC = () => {
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
             {siteName}
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">Real-time industrial cold storage analytics</p>
+          <p className="text-slate-500 dark:text-slate-400 mt-1">{t('ownerDashboard.analyticsSubtitle', 'Real-time industrial cold storage analytics')}</p>
         </div>
         <OwnerReport />
       </div>
@@ -706,39 +708,39 @@ const OwnerDashboard: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">
         {/* Card 1: Sensors */}
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col">
-          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-4 uppercase tracking-wider">Sensors</h3>
+          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-4 uppercase tracking-wider">{t('ownerDashboard.sensors', 'Sensors')}</h3>
           <div className="mt-auto space-y-1">
-            <div className="text-lg font-bold text-slate-900 dark:text-white">{totalSensors} Sensors</div>
+            <div className="text-lg font-bold text-slate-900 dark:text-white">{totalSensors} {t('ownerDashboard.sensors', 'Sensors')}</div>
             <div className="flex items-center gap-4 text-sm">
-               <span className="text-emerald-600 dark:text-emerald-400 font-medium">{activeSensors} Active</span>
-               <span className="text-red-500 dark:text-red-400 font-medium">{inactiveSensors} Offline</span>
+               <span className="text-emerald-600 dark:text-emerald-400 font-medium">{activeSensors} {t('ownerDashboard.activeSensors', 'Active')}</span>
+               <span className="text-red-500 dark:text-red-400 font-medium">{inactiveSensors} {t('ownerDashboard.offlineSensors', 'Offline')}</span>
             </div>
           </div>
         </div>
 
         {/* Card 2: Last Sensor Readings */}
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col">
-          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-4 uppercase tracking-wider">Last Sensor Readings</h3>
+          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-4 uppercase tracking-wider">{t('ownerDashboard.lastSensorReadings', 'Last Sensor Readings')}</h3>
           <div className="mt-auto">
             <div className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
               {latestCondition?.recorded_at 
                 ? new Date(latestCondition.recorded_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-                : 'No Data'}
+                : t('ownerDashboard.noData', 'No Data')}
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {latestCondition?.recorded_at 
                 ? `${new Date(latestCondition.recorded_at).toLocaleDateString()}`
-                : 'Awaiting first reading'}
+                : t('ownerDashboard.awaitingFirstReading', 'Awaiting first reading')}
             </div>
           </div>
         </div>
 
         {/* Card 3: System Status with Last Updated */}
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col">
-          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">System Status</h3>
+          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('ownerDashboard.systemStatus', 'System Status')}</h3>
           <p className="text-3xl font-bold text-slate-900 dark:text-white mt-auto">{systemStatusInfo.status}</p>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{systemStatusInfo.reason}</p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-3">Last Updated: {lastSyncTime}</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-3">{t('ownerDashboard.lastUpdated', 'Last Updated')}: {lastSyncTime}</p>
         </div>
       </div>
 
@@ -746,7 +748,7 @@ const OwnerDashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
         {/* Revenue Chart */}
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
-          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Revenue (₹)</h3>
+          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('ownerDashboard.revenue', 'Revenue (₹)')}</h3>
           <p className="text-xs text-slate-400 mb-4">{new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
           <div className="h-48 -ml-4">
             <ResponsiveContainer width="100%" height="100%">
@@ -766,15 +768,15 @@ const OwnerDashboard: React.FC = () => {
             </ResponsiveContainer>
           </div>
           <div className="mt-4">
-            <p className="text-xs text-slate-500">Monthly Revenue</p>
+            <p className="text-xs text-slate-500">{t('ownerDashboard.monthlyRevenue', 'Monthly Revenue')}</p>
             <p className="text-xl font-bold text-slate-900 dark:text-white">₹{revenueHistory.reduce((sum, week) => sum + week.value, 0).toFixed(2)}</p>
           </div>
         </div>
 
         {/* Farmer Activity Chart - Bar/Column style */}
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
-          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Farmer Activity</h3>
-          <p className="text-xs text-slate-400 mb-4">Last 7 Days</p>
+          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('ownerDashboard.farmerActivity', 'Farmer Activity')}</h3>
+          <p className="text-xs text-slate-400 mb-4">{t('ownerDashboard.last7Days', 'Last 7 Days')}</p>
           <div className="h-48 overflow-visible">
             <div className="flex items-end justify-between h-full gap-2 pb-8">
               {farmerActivity.map((day: any, index: number) => {
@@ -812,11 +814,11 @@ const OwnerDashboard: React.FC = () => {
             <div className="flex items-center gap-4 text-xs">
               <div className="flex items-center gap-1">
                 <div className="w-3 h-3 bg-emerald-500 rounded"></div>
-                <span className="text-slate-600 dark:text-slate-400">Removed/Harvested</span>
+                <span className="text-slate-600 dark:text-slate-400">{t('ownerDashboard.removedHarvested', 'Removed/Harvested')}</span>
               </div>
               <div className="flex items-center gap-1">
                 <div className="w-3 h-3 bg-blue-500 rounded"></div>
-                <span className="text-slate-600 dark:text-slate-400">Added/Stored</span>
+                <span className="text-slate-600 dark:text-slate-400">{t('ownerDashboard.addedStored', 'Added/Stored')}</span>
               </div>
             </div>
           </div>
@@ -824,8 +826,8 @@ const OwnerDashboard: React.FC = () => {
 
         {/* Energy Consumption Chart - 8 days with live readings */}
         <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
-          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Energy Consumption</h3>
-          <p className="text-xs text-slate-400 mb-4">Daily Usage (Last 8 Days)</p>
+          <h3 className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">{t('ownerDashboard.energyConsumption', 'Energy Consumption')}</h3>
+          <p className="text-xs text-slate-400 mb-4">{t('ownerDashboard.dailyUsage8Days', 'Daily Usage (Last 8 Days)')}</p>
           <div className="h-48 -ml-4">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={energyHistory} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
@@ -841,7 +843,7 @@ const OwnerDashboard: React.FC = () => {
                 <RechartsTooltip 
                   contentStyle={{ backgroundColor: '#1e293b', border: 'none', borderRadius: '8px', fontSize: '12px', color: '#ffffff' }}
                   labelStyle={{ color: '#ffffff' }}
-                  formatter={(value: any) => [`${value} kWh`, 'Consumption']}
+                  formatter={(value: any) => [`${value} kWh`, t('ownerDashboard.consumption', 'Consumption')]}
                 />
                 <Area type="linear" dataKey="value" stroke="#f59e0b" fillOpacity={1} fill="url(#colorEnergy)" isAnimationActive={false} />
               </AreaChart>
@@ -849,11 +851,11 @@ const OwnerDashboard: React.FC = () => {
           </div>
           <div className="mt-4 grid grid-cols-2 gap-4">
             <div>
-              <p className="text-xs text-slate-500">Solar</p>
+              <p className="text-xs text-slate-500">{t('ownerDashboard.solar', 'Solar')}</p>
               <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{solarEnergy.toFixed(1)} <span className="text-xs text-slate-500 font-normal">kWh</span></p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">Grid</p>
+              <p className="text-xs text-slate-500">{t('ownerDashboard.grid', 'Grid')}</p>
               <p className="text-lg font-bold text-blue-600 dark:text-blue-400">{gridEnergy.toFixed(1)} <span className="text-xs text-slate-500 font-normal">kWh</span></p>
             </div>
           </div>
