@@ -1,3 +1,4 @@
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { supabase } from '../../lib/supabase';
@@ -24,6 +25,7 @@ interface ApprovalRequest {
 
 const OwnerApprovals: React.FC = () => {
   const { user } = useAuthStore();
+  const { t } = useLanguageStore();
   const [requests, setRequests] = useState<ApprovalRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -322,9 +324,9 @@ const OwnerApprovals: React.FC = () => {
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">Pending Approvals</h1>
+        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">{t('ownerApprovals.title', 'Pending Approvals')}</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          Review and authorize incoming space requests from registered farmers.
+          {t('ownerApprovals.subtitle', 'Review and authorize incoming space requests from registered farmers.')}
         </p>
       </div>
 
@@ -338,7 +340,7 @@ const OwnerApprovals: React.FC = () => {
         <Card>
           <CardContent className="p-8 text-center text-gray-500 dark:text-gray-400">
             <Check className="h-12 w-12 mx-auto mb-4 text-green-500" />
-            <p>You have no pending requests at any of your facilities.</p>
+            <p>{t('ownerApprovals.noPending', 'You have no pending requests at any of your facilities.')}</p>
           </CardContent>
         </Card>
       ) : (
@@ -362,7 +364,7 @@ const OwnerApprovals: React.FC = () => {
                       <Clock className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Requested</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('ownerApprovals.requested', 'Requested')}</p>
                       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                         {new Date(req.requested_at).toLocaleString()}
                       </p>
@@ -374,7 +376,7 @@ const OwnerApprovals: React.FC = () => {
                       <Building2 className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Facility</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('common.facility', 'Facility')}</p>
                       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{req.facilityName}</p>
                     </div>
                   </div>
@@ -384,7 +386,7 @@ const OwnerApprovals: React.FC = () => {
                       <MapPin className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">Room</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{t('common.room', 'Room')}</p>
                       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{req.roomName}</p>
                     </div>
                   </div>
@@ -392,7 +394,7 @@ const OwnerApprovals: React.FC = () => {
                   {/* Requested Products */}
                   {req.requestedProducts && req.requestedProducts.length > 0 && (
                     <div className="pt-2">
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Requested Products</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{t('ownerApprovals.requestedProducts', 'Requested Products')}</p>
                       <div className="space-y-1">
                         {req.requestedProducts.map((prod, idx) => (
                           <div key={idx} className="text-sm bg-gray-50 dark:bg-gray-800/50 p-2 rounded">
@@ -413,14 +415,14 @@ const OwnerApprovals: React.FC = () => {
                     disabled={actionLoading !== null}
                     className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-500 text-white hover:bg-green-600 rounded-lg font-medium transition-colors disabled:opacity-50"
                   >
-                    {actionLoading === req.id ? 'Saving...' : <><Check className="h-4 w-4" /> Approve</>}
+                    {actionLoading === req.id ? t('common.saving', 'Saving...') : <><Check className="h-4 w-4" /> {t('common.approve', 'Approve')}</>}
                   </button>
                   <button
                     onClick={() => handleAction(req.id, 'Rejected')}
                     disabled={actionLoading !== null}
                     className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-900/20 dark:hover:bg-red-900/40 rounded-lg font-medium transition-colors disabled:opacity-50"
                   >
-                     <X className="h-4 w-4" /> Reject
+                     <X className="h-4 w-4" /> {t('common.reject', 'Reject')}
                   </button>
                 </div>
               </CardContent>
