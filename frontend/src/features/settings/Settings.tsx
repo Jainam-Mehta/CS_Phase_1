@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import { useLanguageStore } from '../../stores/useLanguageStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { Plus, Building, User, Warehouse, Clock, CheckCircle, XCircle, Briefcase, Users, IndianRupee, Save, Edit2, CreditCard, AlertCircle } from 'lucide-react';
@@ -12,6 +13,7 @@ const SettingsPage: React.FC = () => {
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
+  const { language, setLanguage, t } = useLanguageStore();
   
   const [requests, setRequests] = useState<any[]>([]);
   const [stakeholderRequests, setStakeholderRequests] = useState<any[]>([]);
@@ -35,13 +37,11 @@ const SettingsPage: React.FC = () => {
     weeklyReports,
     aiRecommendations,
     appearance,
-    language,
     setDoorAlerts,
     setMarketUpdates,
     setWeeklyReports,
     setAiRecommendations,
     setAppearance,
-    setLanguage,
     resetSettings,
   } = useSettingsStore();
 
@@ -631,10 +631,10 @@ const SettingsPage: React.FC = () => {
 
       <div>
         <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-          Settings
+          {t('settings.title', 'Settings')}
         </h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">
-          Manage your account and application logic
+          {t('settings.subtitle', 'Manage your account and application logic')}
         </p>
       </div>
 
@@ -646,26 +646,31 @@ const SettingsPage: React.FC = () => {
            <Card variant="default" className="border-t-4 border-t-emerald-500 shadow-md">
              <CardHeader className="border-b border-gray-100 dark:border-slate-800 bg-emerald-50/30 dark:bg-emerald-900/10">
                <CardTitle className="flex items-center gap-2 text-emerald-800 dark:text-emerald-400">
-                 <Warehouse className="w-5 h-5" /> Request More Storage
+                 <Warehouse className="w-5 h-5" /> {t('settings.requestStorage.title', 'Request More Storage')}
                </CardTitle>
              </CardHeader>
              <CardContent className="pt-6">
                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                  <div>
                    <p className="text-sm text-gray-600 dark:text-gray-400 max-w-xl leading-relaxed">
-                     Need more capacity or another cold storage? Send a new room access request to another facility in your network area seamlessly securely without duplicating profile requirements.
+                     {t('settings.requestStorage.description', 'Need more capacity or another cold storage? Send a new room access request to another facility in your network area seamlessly securely without duplicating profile requirements. Or add more products to an already approved site.')}
                    </p>
                  </div>
-                 <Button variant="primary" onClick={() => navigate('/storage-selection?mode=extension')} className="flex-shrink-0 bg-emerald-600 hover:bg-emerald-700 shadow-sm border-transparent flex items-center gap-2">
-                   <Plus className="w-4 h-4" /> Request Storage Access
-                 </Button>
+                 <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
+                   <Button variant="primary" onClick={() => navigate('/storage-selection?mode=extension')} className="bg-emerald-600 hover:bg-emerald-700 shadow-sm border-transparent flex items-center justify-center gap-2">
+                     <Plus className="w-4 h-4" /> {t('settings.requestStorageAccess', 'Request Storage Access')}
+                   </Button>
+                   <Button variant="outline" onClick={() => navigate('/add-products-existing-site')} className="border-emerald-600 text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:border-emerald-400 dark:hover:bg-emerald-900/20 flex items-center justify-center gap-2">
+                     <Plus className="w-4 h-4" /> {t('settings.addMoreProducts', 'Add More Products')}
+                   </Button>
+                 </div>
                </div>
                {location.search.includes('extended') && (
                   <div className="mt-6 p-4 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 rounded-lg flex items-center gap-3 border border-emerald-100 dark:border-emerald-800/30">
                      <CheckCircle className="w-5 h-5" />
                      <div>
-                         <p className="font-semibold text-sm">Request Submitted successfully!</p>
-                         <p className="text-xs">Your request has been sent to the Cold Storage Owner. Check requests below for status updates instantly.</p>
+                         <p className="font-semibold text-sm">{t('settings.requestSubmitted', 'Request Submitted successfully!')}</p>
+                         <p className="text-xs">{t('settings.requestSubmittedDesc', 'Your request has been sent to the Cold Storage Owner. Check requests below for status updates instantly.')}</p>
                      </div>
                   </div>
                )}
@@ -926,12 +931,22 @@ const SettingsPage: React.FC = () => {
       {/* Language Section */}
       <Card variant="default">
         <CardHeader>
-          <CardTitle>Language</CardTitle>
+          <CardTitle>{t('settings.language', 'Language')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <select value={language} onChange={(e) => setLanguage(e.target.value as 'english' | 'hindi')} className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900 dark:text-white font-medium transition-colors">
-            <option value="english">🇺🇸 English</option>
-            <option value="hindi">🇮🇳 Hindi - हिंदी</option>
+          <select value={language} onChange={(e) => { setLanguage(e.target.value); console.log('Language set to:', e.target.value); }} className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-800/50 border border-gray-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900 dark:text-white font-medium transition-colors">
+            <option value="hi">हिंदी (Hindi)</option>
+            <option value="mr">मराठी (Marathi)</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="ml">മലയാളം (Malayalam)</option>
+            <option value="bn">বাংলা (Bengali)</option>
+            <option value="ne">नेपाली (Nepali)</option>
+            <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+            <option value="ur">اردو (Urdu)</option>
+            <option value="si">සිංහල (Sinhala)</option>
           </select>
         </CardContent>
       </Card>
