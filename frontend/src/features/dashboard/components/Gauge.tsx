@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useLanguageStore } from '../../../stores/useLanguageStore';
+import { NumericDisplay } from '../../../components/common/NumericDisplay';
 
 interface GaugeProps {
   label: string;
@@ -11,6 +13,7 @@ interface GaugeProps {
 
 export const Gauge: React.FC<GaugeProps> = ({ label, value, min, max, unit, gradientColors }) => {
   const [animatedValue, setAnimatedValue] = useState(min);
+  const { language } = useLanguageStore();
 
   useEffect(() => {
     // Smoothly animate from min to value on mount
@@ -74,10 +77,12 @@ export const Gauge: React.FC<GaugeProps> = ({ label, value, min, max, unit, grad
       </div>
 
       <div className="text-center z-10">
-        <span className="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          {animatedValue.toFixed(1)}
-        </span>
-        <span className="text-lg font-medium text-slate-500 ml-1">{unit}</span>
+        <div className="flex items-baseline justify-center gap-1">
+          <span className="text-6xl font-black text-slate-900 dark:text-white tracking-tight notranslate" translate="no" style={{ fontWeight: 900 }}>
+            <NumericDisplay value={animatedValue} decimals={1} />
+          </span>
+          <span className="text-2xl font-bold text-slate-500">{unit}</span>
+        </div>
       </div>
 
       {/* Decorative background glow based on gradient */}

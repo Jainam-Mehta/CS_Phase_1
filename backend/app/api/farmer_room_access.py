@@ -16,7 +16,7 @@ SAFETY:
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import Optional, List
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 from app.database.supabase import supabase
 
@@ -397,6 +397,140 @@ async def initialize_room_alerts(room_id: str, farmer_id: Optional[str] = None):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to initialize alerts: {str(e)}")
 
+
+@router.post("/room/{room_id}/add-products", response_model=dict)
+async def add_multiple_products_to_room(room_id: str, request_body: dict, farmer_id: Optional[str] = None):
+    """
+    Add multiple products to an already-approved room.
+    
+    This endpoint is for farmers who already have approved access to a room
+    and want to add more products without requesting new site access.
+    
+    Request body:
+    {
+      "farmer_id": "...",
+      "products": [
+        {"product_id": "...", "product_name": "...", "quantity_kg": 100},
+        ...
+      ],
+      "remarks": "..."
+    }
+    
+    FLOW:
+    1. Verify farmer has Approved access to this room
+    2. For each product: Create batch + add to batch_room_allocations
+    3. Initialize thresholds for each product
+    4. Return success with product count
+    
+    SAFETY: Only farmers with Approved status can call this
+    """
+    try:
+        farmer_id_param = request_body.get("farmer_id") or farmer_id
+        products = request_body.get("products", [])
+        remarks = request_body.get("remarks", "")
+        
+        if not farmer_id_param:
+            raise HTTPException(status_code=400, detail="farmer_id is required")
+        
+        if not products:
+            raise HTTPException(status_code=400, detail="At least one product is required")
+        
+        # Verify farmer has Approved access to this room
+        access_resp = supabase.table("farmer_room_access") \
+            .select("id") \
+            .eq("farmer_id", farmer_id_param) \
+            .eq("room_id", room_id) \
+            .eq("status", "Approved") \
+            .maybeSingle() \
+            .execute()
+        
+        if not access_resp.data:
+            raise HTTPException(status_code=403, detail="Access denied: Room access not approved or not found")
+        
+        access_id = access_resp.data["id"]
+        
+        # Process each product
+        successful_products = 0
+        
+        for product_req in products:
+            try:
+                product_id = product_req.get("product_id")
+                product_name = product_req.get("product_name")
+                quantity_kg = product_req.get("quantity_kg", 0)
+                
+                if not product_id or quantity_kg <= 0:
+                    continue
+                
+                # Get product details (including shelf life)
+                prod_resp = supabase.table("products") \
+                    .select("id, shelf_life_days") \
+                    .eq("id", product_id) \
+                    .single() \
+                    .execute()
+                
+                if not prod_resp.data:
+                    continue
+                
+                shelf_life_days = prod_resp.data.get("shelf_life_days", 30)
+                
+                # Create batch
+                batch_code = f"BATCH-{int(datetime.now(timezone.utc).timestamp())}-{product_id[:8]}"
+                harvest_date = datetime.now(timezone.utc)
+                expiry_date = harvest_date + timedelta(days=shelf_life_days)
+                
+                batch_resp = supabase.table("batches").insert({
+                    "batch_code": batch_code,
+                    "farmer_id": farmer_id_param,
+                    "product_id": product_id,
+                    "harvest_date": harvest_date.isoformat(),
+                    "expiry_date": expiry_date.isoformat(),
+                    "initial_quantity_kg": quantity_kg,
+                    "remaining_quantity_kg": quantity_kg,
+                    "quality_grade": "A",
+                    "created_at": harvest_date.isoformat()
+                }).execute()
+                
+                if not batch_resp.data:
+                    continue
+                
+                batch_id = batch_resp.data[0]["id"]
+                
+                # Create batch_room_allocation
+                alloc_resp = supabase.table("batch_room_allocations").insert({
+                    "batch_id": batch_id,
+                    "room_id": room_id,
+                    "quantity_kg": quantity_kg,
+                    "assigned_at": harvest_date.isoformat()
+                }).execute()
+                
+                if not alloc_resp.data:
+                    continue
+                
+                # Initialize thresholds for this product
+                from app.services.sensor_service import init_thresholds_from_product
+                init_thresholds_from_product(room_id, product_id)
+                
+                successful_products += 1
+                
+            except Exception as e:
+                print(f"Error processing product {product_req.get('product_id')}: {str(e)}")
+                continue
+        
+        return {
+            "message": f"Successfully added {successful_products} product(s) to room",
+            "room_id": room_id,
+            "products_added": successful_products,
+            "total_requested": len(products),
+            "status": "success" if successful_products > 0 else "partial_failure",
+            "note": "Sensor alerts have been initialized for all added products"
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to add products: {str(e)}")
+
+# ============================================================================
 
 @router.post("/room/{room_id}/add-product")
 async def add_product_to_room(room_id: str, product_id: str, quantity_kg: float, farmer_id: Optional[str] = None):

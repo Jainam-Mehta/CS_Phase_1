@@ -8,6 +8,7 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { TrendingUp, ArrowUpRight, ArrowDownRight, PackageSearch, LayoutDashboard, IndianRupee, Wallet, Receipt, CheckCircle2 } from 'lucide-react';
 import { FEATURE_FLAGS } from '../../config/features.config';
 import { convertKgToCrates } from '../../utils/units';
+import { NumericDisplay, DateTimeDisplay } from '../../components/common/NumericDisplay';
 
 const FarmerMarketIntelligence: React.FC = () => {
   const { t } = useLanguageStore();
@@ -299,6 +300,10 @@ const FarmerMarketIntelligence: React.FC = () => {
             .select('quantity_kg, selling_price')
             .in('batch_id', batchIds);
           
+          console.log('📋 Sales data fetch - batchIds:', batchIds);
+          console.log('📋 Sales data fetch - salesError:', salesError);
+          console.log('📋 Sales data fetch - salesData:', salesData);
+          
           if (!salesError && salesData) {
             let totalRevenue = 0;
             if (salesData.length > 0) {
@@ -308,6 +313,7 @@ const FarmerMarketIntelligence: React.FC = () => {
                 return sum + (qty * price);
               }, 0);
             }
+            console.log('💰 Total revenue calculated:', totalRevenue);
             setTotalRevenueFromSales(totalRevenue);
           }
         } catch (err) {
@@ -363,7 +369,12 @@ const FarmerMarketIntelligence: React.FC = () => {
       setNetWorthDynamic(totalDynamicValue);
     };
 
-    calculateNetWorth();
+    // Add slight delay to ensure data has loaded before calculating
+    const timer = setTimeout(() => {
+      calculateNetWorth();
+    }, 100);
+    
+    return () => clearTimeout(timer);
   }, [batches, marketPrices]);
 
   if (!activeRoomId) {
@@ -429,7 +440,9 @@ const FarmerMarketIntelligence: React.FC = () => {
                              </div>
 
                              <div className="flex items-end gap-3 mb-6">
-                                <span className="text-4xl font-extrabold tracking-tight">₹{displayPrice.toFixed(2)}</span>
+                                <span className="text-4xl font-extrabold tracking-tight notranslate" translate="no">
+                                  <NumericDisplay value={displayPrice} currencySymbol="₹" decimals={2} />
+                                </span>
                                 <span className="text-sm text-slate-500 mb-1">
                                   {marketPrices[p]?.market ? `from ${marketPrices[p].market}` : '(fallback)'}
                                 </span>
@@ -479,15 +492,19 @@ const FarmerMarketIntelligence: React.FC = () => {
                                  {details.siteName}
                                </p>
                              </div>
-                             <p className="text-lg font-bold text-orange-900 dark:text-orange-100 mt-2">
-                               ₹{details.cost.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                             <p className="text-lg font-bold text-orange-900 dark:text-orange-100 mt-2 notranslate" translate="no">
+                               <NumericDisplay value={details.cost} currencySymbol="₹" decimals={2} />
                              </p>
                            </div>
                          ))}
                          <div className="border-t-2 border-orange-300 dark:border-orange-700 pt-3 mt-3">
                            <p className="text-xs text-orange-700 dark:text-orange-300 font-bold mb-1">{t('farmerMarket.totalStorageCost', 'Total Storage Cost')}</p>
-                           <p className="text-3xl font-extrabold text-orange-900 dark:text-orange-100">
-                             ₹{Array.from(roomDetails.values()).reduce((a, b) => a + b.cost, 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                           <p className="text-3xl font-extrabold text-orange-900 dark:text-orange-100 notranslate" translate="no">
+                             <NumericDisplay 
+                               value={Array.from(roomDetails.values()).reduce((a, b) => a + b.cost, 0)} 
+                               currencySymbol="₹" 
+                               decimals={2} 
+                             />
                            </p>
                          </div>
                        </div>
@@ -509,8 +526,16 @@ const FarmerMarketIntelligence: React.FC = () => {
                          </div>
                      </div>
                      <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mb-2">{t('farmerMarket.revenueEarned', 'Revenue Earned')}</p>
-                     <p className="text-4xl font-extrabold tracking-tight mb-1 text-emerald-900 dark:text-emerald-100">₹{totalRevenueFromSales.toLocaleString('en-IN')}</p>
-                     <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">{t('farmerMarket.fromOrders', 'From orders')}</p>
+                     {loading ? (
+                       <div className="animate-pulse h-10 bg-emerald-200 dark:bg-emerald-700 rounded w-48"></div>
+                     ) : (
+                       <>
+                         <p className="text-4xl font-extrabold tracking-tight mb-1 text-emerald-900 dark:text-emerald-100 notranslate" translate="no">
+                           <NumericDisplay value={totalRevenueFromSales} currencySymbol="₹" decimals={0} />
+                         </p>
+                         <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">{t('farmerMarket.fromOrders', 'From orders')}</p>
+                       </>
+                     )}
                  </CardContent>
              </Card>
 
@@ -528,17 +553,25 @@ const FarmerMarketIntelligence: React.FC = () => {
                        {/* Snapshot Value */}
                        <div className="bg-white/50 dark:bg-white/10 p-3 rounded-lg border border-blue-100 dark:border-blue-900/30">
                          <p className="text-xs text-blue-600 dark:text-blue-300 font-bold mb-1">{t('farmerMarket.whenStored', 'When Stored')}</p>
-                         <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-                           ₹{netWorthSnapshot.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                         </p>
+                         {loading ? (
+                           <div className="animate-pulse h-8 bg-blue-200 dark:bg-blue-700 rounded w-32"></div>
+                         ) : (
+                           <p className="text-2xl font-bold text-blue-900 dark:text-blue-100 notranslate" translate="no">
+                             <NumericDisplay value={netWorthSnapshot} currencySymbol="₹" decimals={0} />
+                           </p>
+                         )}
                        </div>
                        
                        {/* Dynamic Value */}
                        <div className="bg-white/50 dark:bg-white/10 p-3 rounded-lg border border-blue-100 dark:border-blue-900/30">
                          <p className="text-xs text-blue-600 dark:text-blue-300 font-bold mb-1">{t('farmerMarket.currentMarketValue', 'Current Market Value')}</p>
-                         <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-                           ₹{netWorthDynamic.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                         </p>
+                         {loading ? (
+                           <div className="animate-pulse h-8 bg-blue-200 dark:bg-blue-700 rounded w-32"></div>
+                         ) : (
+                           <p className="text-2xl font-bold text-blue-900 dark:text-blue-100 notranslate" translate="no">
+                             <NumericDisplay value={netWorthDynamic} currencySymbol="₹" decimals={0} />
+                           </p>
+                         )}
                        </div>
                      </div>
                  </CardContent>

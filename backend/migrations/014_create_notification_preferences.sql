@@ -38,4 +38,4 @@ CREATE TABLE IF NOT EXISTS public.notification_preferences (
 
 CREATE INDEX idx_notification_prefs_profile ON public.notification_preferences(profile_id);
 
-PRINT 'Created notification_preferences table for farmers and owners';
+-- Migration complete: notification_preferences table created for farmers and owners

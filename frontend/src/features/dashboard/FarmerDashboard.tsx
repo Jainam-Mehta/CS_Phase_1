@@ -14,6 +14,9 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, 
   ResponsiveContainer, AreaChart, Area
 } from 'recharts';
+import { formatTimeWithLanguage } from '../../utils/timeFormatter';
+import { NumericDisplay, DateTimeDisplay } from '../../components/common/NumericDisplay';
+import { convertNumerals } from '../../utils/numeralDisplay';
 
 class DashboardErrorBoundary extends React.Component<{children: React.ReactNode}, {hasError: boolean, errorMsg: string}> {
   constructor(props: {children: React.ReactNode}) {
@@ -62,7 +65,7 @@ export default function FarmerDashboard() {
 function FarmerDashboardCore() {
   const { user } = useAuthStore();
   const { activeRoomId, setActiveRoomId } = useFarmerStore();
-  const { t } = useLanguageStore();
+  const { t, language } = useLanguageStore();
   // Note: Products no longer used - removed product selector from UI
   
   const [loading, setLoading] = useState(true);
@@ -468,14 +471,9 @@ function FarmerDashboardCore() {
             // JavaScript automatically converts to browser's local timezone
             const recordDate = new Date(record.recorded_at);
             
-            // Use browser's local timezone (which matches IST if user is in India)
-            // toLocaleTimeString handles timezone conversion automatically
-            const time = recordDate.toLocaleTimeString('en-IN', { 
-              hour: '2-digit', 
-              minute: '2-digit', 
-              second: '2-digit', 
-              hour12: true 
-            });
+            // Use language-specific time formatting with proper am/pm translations
+            // This ensures "pm" becomes "शाम" in Hindi, not "अपराह्न"
+            const time = formatTimeWithLanguage(recordDate, language as any);
             
             // Average all temperature sensors (same logic as gauges)
             const temps = [record.temperature_1, record.temperature_2, record.temperature_3, record.temperature_4]
@@ -528,12 +526,9 @@ function FarmerDashboardCore() {
             if (latestTime > chartLatestTime) {
               console.warn('[FarmerDashboard] Chart missing latest data, adding it now');
               const latestDate = new Date(latestRecord.recorded_at);
-              const latestTimeStr = latestDate.toLocaleTimeString('en-IN', { 
-                hour: '2-digit', 
-                minute: '2-digit', 
-                second: '2-digit', 
-                hour12: true 
-              });
+              
+              // Use language-specific time formatting with proper am/pm translations
+              const latestTimeStr = formatTimeWithLanguage(latestDate, language as any);
               
               const latestTemps = [latestRecord.temperature_1, latestRecord.temperature_2, latestRecord.temperature_3, latestRecord.temperature_4]
                 .filter((v: any) => v != null)
@@ -837,7 +832,17 @@ function FarmerDashboardCore() {
                        <CardContent className="p-6 flex justify-between items-center h-full">
                           <div>
                              <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('farmerDashboard.energyConsumed', 'Energy Consumed')}</p>
-                             <p className="text-3xl font-black mt-2 text-slate-800">{energyData.length > 0 ? `${energyData[energyData.length - 1].total_kwh.toFixed(1)} kWh` : '0 kWh'}</p>
+                             <p className="text-3xl font-black mt-2 text-slate-800">
+                               {energyData.length > 0 && energyData[energyData.length - 1].total_kwh > 0 ? (
+                                 <>
+                                   <span className="notranslate" translate="no"><NumericDisplay value={energyData[energyData.length - 1].total_kwh} decimals={1} /></span> kWh
+                                 </>
+                               ) : (
+                                 <>
+                                   <span className="notranslate" translate="no"><NumericDisplay value={0} decimals={0} /></span> kWh
+                                 </>
+                               )}
+                             </p>
                           </div>
                           <div className="p-4 bg-amber-50 text-amber-500 rounded-2xl"><Zap className="w-8 h-8"/></div>
                        </CardContent>
@@ -847,7 +852,7 @@ function FarmerDashboardCore() {
                           <div>
                              <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('farmerDashboard.liveTimestamp', 'Live Timestamp')}</p>
                              <p className="text-lg font-bold text-slate-800 mt-2 leading-tight">
-                                {liveTimestamp}
+                                <DateTimeDisplay value={new Date(liveTimestamp)} format="datetime" />
                              </p>
                           </div>
                           <div className="p-4 bg-blue-50 text-blue-500 rounded-2xl"><Clock className="w-8 h-8"/></div>
@@ -877,8 +882,20 @@ function FarmerDashboardCore() {
                           <div className="flex items-center gap-3">
                              <div className="flex flex-col gap-3 flex-1">
                                 <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{t('farmerDashboard.lastReading', 'Last Reading')}</p>
-                                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{lastSensorReadingTime ? lastSensorReadingTime.toLocaleDateString() : t('farmerDashboard.noDate', 'No Date')}</p>
-                                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{lastSensorReadingTime ? lastSensorReadingTime.toLocaleTimeString() : t('farmerDashboard.noTime', 'No Time')}</p>
+                                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                                  {lastSensorReadingTime ? (
+                                    <DateTimeDisplay value={lastSensorReadingTime} format="date" />
+                                  ) : (
+                                    t('farmerDashboard.noDate', 'No Date')
+                                  )}
+                                </p>
+                                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                                  {lastSensorReadingTime ? (
+                                    <DateTimeDisplay value={lastSensorReadingTime} format="time" />
+                                  ) : (
+                                    t('farmerDashboard.noTime', 'No Time')
+                                  )}
+                                </p>
                                 <p className="text-xs font-medium text-slate-500">{t('farmerDashboard.whenSensorData', 'When sensor data')}</p>
                                 <p className="text-xs font-medium text-slate-500">{t('farmerDashboard.wasReceived', 'was received')}</p>
                              </div>
@@ -900,10 +917,27 @@ function FarmerDashboardCore() {
                            <ResponsiveContainer width="100%" height="100%">
                              <AreaChart data={displayTemperatureHistory} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                               <XAxis dataKey="time" tickFormatter={(t) => t} stroke="#94a3b8" fontSize={11} axisLine={false} tickLine={false} />
-                               <YAxis type="number" stroke="#94a3b8" fontSize={11} axisLine={false} tickLine={false} domain={[0, 35]} />
+                               <XAxis 
+                                 dataKey="time" 
+                                 tickFormatter={(t) => convertNumerals(t, language as any)} 
+                                 stroke="#94a3b8" 
+                                 fontSize={11} 
+                                 axisLine={false} 
+                                 tickLine={false} 
+                               />
+                               <YAxis 
+                                 type="number" 
+                                 stroke="#94a3b8" 
+                                 fontSize={11} 
+                                 axisLine={false} 
+                                 tickLine={false} 
+                                 domain={[0, 35]}
+                                 tickFormatter={(value) => convertNumerals(String(value), language as any)}
+                               />
                                <RechartsTooltip
                                   contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                                  formatter={(value: any) => convertNumerals(String(Number(value).toFixed(2)), language as any)}
+                                  labelFormatter={(label: any) => convertNumerals(String(label), language as any)}
                                />
                                <Area type="monotone" dataKey="value" stroke="#ef4444" fillOpacity={0.15} fill="#ef4444" strokeWidth={3} />
                              </AreaChart>
@@ -920,9 +954,16 @@ function FarmerDashboardCore() {
                            <ResponsiveContainer width="100%" height="100%">
                              <AreaChart data={displayHumidityHistory} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                               <XAxis dataKey="time" tick={{fontSize: 10}} />
-                               <YAxis type="number" tick={{fontSize: 10}} domain={[0, 100]} />
-                               <RechartsTooltip />
+                               <XAxis 
+                                 dataKey="time" 
+                                 tick={{fontSize: 10}} 
+                                 tickFormatter={(t) => convertNumerals(t, language as any)}
+                               />
+                               <YAxis type="number" tick={{fontSize: 10}} domain={[0, 100]} tickFormatter={(value) => convertNumerals(String(value), language as any)} />
+                               <RechartsTooltip 
+                                 formatter={(value: any) => convertNumerals(String(Number(value).toFixed(1)), language as any)}
+                                 labelFormatter={(label: any) => convertNumerals(String(label), language as any)}
+                               />
                                <Area type="monotone" dataKey="value" stroke="#3b82f6" fillOpacity={0.15} fill="#3b82f6" strokeWidth={3} />
                              </AreaChart>
                            </ResponsiveContainer>

@@ -1,6 +1,7 @@
 import React, { type ReactNode, createContext, useContext, useState, useEffect } from 'react';
 import { SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE } from '@/i18n/bhasha-config';
 import translations from '@/i18n/translations.json';
+import { triggerBrowserTranslation } from '@/utils/browserTranslation';
 
 interface BhashaContextType {
   t: (key: string) => string;
@@ -17,47 +18,69 @@ interface BhashaProviderProps {
 
 /**
  * Bhasha Provider - Wraps app with i18n support
- * Mode 1: Bundled (preloaded translations)
+ * Mode 1: Bundled (preloaded translations via translations.json)
+ * Mode 2: Browser Translation (via Google Translate for database content)
  */
 export const BhashaProvider: React.FC<BhashaProviderProps> = ({ children }) => {
-  const [currentLanguage, setCurrentLanguage] = useState<string>(() => {
+  const [currentLanguage, setCurrentLanguageState] = useState<string>(() => {
     // Get stored language or default
     return localStorage.getItem('bhasha-language') || DEFAULT_LANGUAGE;
   });
 
   useEffect(() => {
     localStorage.setItem('bhasha-language', currentLanguage);
+    
+    // Trigger browser translation
+    if (currentLanguage) {
+      console.log('🌐 Language changed to:', currentLanguage);
+      triggerBrowserTranslation('en', currentLanguage);
+    }
   }, [currentLanguage]);
 
   const t = (key: string): string => {
-    // Navigate through nested translation structure
-    // Format: "section.key" e.g., "owner.dashboard.title"
+    // If using browser translation (non-English), return English text only
+    // Let Google Translate handle the translation
+    if (currentLanguage !== 'en') {
+      // Navigate through nested translation structure to get ENGLISH text only
+      const keys = key.split('.');
+      let current: any = translations;
+      
+      for (const k of keys) {
+        if (!current || typeof current !== 'object') {
+          return key;
+        }
+        current = current[k];
+      }
+      
+      // Always return English version for browser translation to pick up
+      if (current && typeof current === 'object' && 'en' in current) {
+        return current.en || key;
+      }
+      
+      return key;
+    }
+
+    // For English, use hardcoded translations as normal
     const keys = key.split('.');
     let current: any = translations;
     
     for (const k of keys) {
       if (!current || typeof current !== 'object') {
-        return key; // Fallback to key if path breaks
+        return key;
       }
       current = current[k];
     }
     
-    // Get language-specific translation
-    if (current && typeof current === 'object' && currentLanguage in current) {
-      return current[currentLanguage] || key;
-    }
-    
-    // Fallback to Hindi if language not found
-    if (current && typeof current === 'object' && 'hi' in current) {
-      return current.hi || key;
+    if (current && typeof current === 'object' && 'en' in current) {
+      return current.en || key;
     }
     
     return key;
   };
 
   const setLanguage = (lang: string) => {
-    if (lang in translations) {
-      setCurrentLanguage(lang);
+    if (lang in SUPPORTED_LANGUAGES) {
+      setCurrentLanguageState(lang);
     }
   };
 

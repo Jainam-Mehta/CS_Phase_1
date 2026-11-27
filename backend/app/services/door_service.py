@@ -62,6 +62,7 @@ def create_door_open_event(door_id: str, room_id: Optional[str] = None) -> Dict:
 def close_door_open_event(door_id: str) -> Optional[Dict]:
     """
     Close the most recent open door event by setting closed_at and duration.
+    AUTO-CREATES ALERT if duration exceeds DOOR_THRESHOLD_MINUTES (Feature 2).
     """
     try:
         # Find the most recent open event for this door
@@ -94,10 +95,101 @@ def close_door_open_event(door_id: str) -> Optional[Dict]:
         }
         
         resp = supabase.table("door_events").update(update_data).eq("id", event["id"]).execute()
-        return resp.data[0] if resp.data else None
+        updated_event = resp.data[0] if resp.data else None
+        
+        # ─── FEATURE 2: AUTO DOOR ALERTS ──────────────────────────────────────
+        # Create alert if door was open too long (non-blocking, exceptions caught)
+        if updated_event:
+            try:
+                if duration_minutes > DOOR_THRESHOLD_MINUTES:
+                    _create_door_duration_alert(door_id, duration_minutes, event.get("room_id"))
+            except Exception as alert_error:
+                logger.warning("Failed to create door alert: %s", alert_error)
+        
+        return updated_event
     except Exception as e:
         logger.error("close_door_open_event error: %s", e)
         return None
+
+
+def _create_door_duration_alert(door_id: str, duration_minutes: float, room_id: Optional[str] = None) -> Optional[str]:
+    """
+    Create alert when door remains open beyond threshold (Feature 2).
+    
+    SAFETY:
+    - Non-blocking: Exceptions caught and logged
+    - Graceful: Returns None on failure, doesn't crash door processing
+    - Idempotent: Multiple close events create separate alerts (expected behavior)
+    """
+    try:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        
+        alert_data = {
+            "room_id": room_id,
+            "alert_type": "door_duration_exceeded",
+            "severity": "warning",
+            "title": f"Door open too long ({duration_minutes:.1f} min)",
+            "description": f"Door {door_id} was open for {duration_minutes:.1f} minutes, exceeding {DOOR_THRESHOLD_MINUTES} min threshold",
+            "sensor_type": "door_sensor",
+            "sensor_number": 1,
+            "current_value": duration_minutes,
+            "min_value": None,
+            "max_value": DOOR_THRESHOLD_MINUTES,
+            "status": "active",
+            "acknowledged": False,
+            "created_at": now_iso,
+            "triggered_by": door_id
+        }
+        
+        response = supabase.table("sensor_alerts").insert(alert_data).execute()
+        if response.data:
+            alert_id = response.data[0].get("id")
+            logger.info("Created door duration alert %s: %s min > %s min", alert_id, duration_minutes, DOOR_THRESHOLD_MINUTES)
+            
+            # Track in door_daily_stats
+            _update_door_daily_stats(door_id, room_id, "alert_count")
+            
+            return alert_id
+    except Exception as e:
+        logger.error("_create_door_duration_alert error: %s", e)
+    
+    return None
+
+
+def _update_door_daily_stats(door_id: str, room_id: Optional[str], stat_field: str) -> bool:
+    """
+    Track door metrics in door_daily_stats table (Feature 2).
+    Increments counter or records event for analytics.
+    """
+    try:
+        today = datetime.now(timezone.utc).date().isoformat()
+        
+        # Try to find existing stats for today
+        response = supabase.table("door_daily_stats").select("*").eq("date", today).eq("door_id", door_id).execute()
+        
+        if response.data:
+            # Update existing record
+            existing = response.data[0]
+            current_count = existing.get(stat_field, 0) or 0
+            update_payload = {stat_field: current_count + 1}
+            supabase.table("door_daily_stats").update(update_payload).eq("id", existing["id"]).execute()
+        else:
+            # Create new daily record
+            insert_payload = {
+                "date": today,
+                "door_id": door_id,
+                "room_id": room_id,
+                "open_count": 0,
+                "total_open_minutes": 0,
+                "alert_count": 0,
+                stat_field: 1
+            }
+            supabase.table("door_daily_stats").insert(insert_payload).execute()
+        
+        return True
+    except Exception as e:
+        logger.warning("_update_door_daily_stats error: %s", e)
+        return False
 
 
 def get_door_frequency_today(door_id: str) -> int:

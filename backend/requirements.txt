@@ -26,5 +26,8 @@ pytz==2024.1
 # Utilities
 python-dateutil==2.9.0
 
+# Google Cloud Translation
+google-cloud-translate==3.14.1
+
 # Note: httpx, postgrest, realtime, storage3, supafunc are automatically
 # installed as dependencies of supabase==2.9.1 with correct versions

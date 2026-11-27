@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import translations from '../i18n/translations.json';
+import { triggerBrowserTranslation } from '../utils/browserTranslation';
 
 interface LanguageStore {
   language: string;
@@ -8,30 +9,32 @@ interface LanguageStore {
   t: (key: string, fallback?: string) => string;
 }
 
-// 14 Indian Scheduled Languages
+// 11 Core Indian Scheduled Languages (excluding Nepali & Sinhala)
+// Note: translations.json still has ne/si entries for backward compat,
+// but they're hidden from the language selector
 const SUPPORTED_LANGUAGES = {
+  en: { name: 'English', native: 'English' },
   hi: { name: 'Hindi', native: 'हिंदी' },
   mr: { name: 'Marathi', native: 'मराठी' },
+  or: { name: 'Odia', native: 'ଓଡ଼ିଆ' },
   kn: { name: 'Kannada', native: 'ಕನ್ನಡ' },
   gu: { name: 'Gujarati', native: 'ગુજરાતી' },
   ta: { name: 'Tamil', native: 'தமிழ்' },
   te: { name: 'Telugu', native: 'తెలుగు' },
   ml: { name: 'Malayalam', native: 'മലയാളം' },
   bn: { name: 'Bengali', native: 'বাংলা' },
-  ne: { name: 'Nepali', native: 'नेपाली' },
   pa: { name: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
   ur: { name: 'Urdu', native: 'اردو' },
-  si: { name: 'Sinhala', native: 'සිංහල' },
 } as const;
 
 type LanguageCode = keyof typeof SUPPORTED_LANGUAGES;
 
 const getTranslation = (lang: string, key: string, fallback?: string): string => {
   // Normalize language code
-  const normalizedLang = lang as LanguageCode;
+  let normalizedLang = lang as LanguageCode | 'en';
   
   if (!normalizedLang || !(normalizedLang in SUPPORTED_LANGUAGES)) {
-    return fallback || key;
+    normalizedLang = 'en'; // Default to English
   }
 
   // Navigate through nested translation structure
@@ -51,11 +54,12 @@ const getTranslation = (lang: string, key: string, fallback?: string): string =>
     return current[normalizedLang] || fallback || key;
   }
   
-  // Fallback to Hindi if language not found
-  if (current && typeof current === 'object' && 'hi' in current) {
-    return current.hi || fallback || key;
+  // For English or if language not found, try to return English version
+  if (current && typeof current === 'object' && 'en' in current) {
+    return current.en || fallback || key;
   }
   
+  // Ultimate fallback: return the key itself
   return fallback || key;
 };
 
@@ -63,13 +67,20 @@ export const useLanguageStore = create<LanguageStore>()(
   persist(
     (set, get) => ({
       language: (typeof window !== 'undefined' && localStorage.getItem('bhasha-language')) 
-        ? localStorage.getItem('bhasha-language') || 'hi'
-        : 'hi',
+        ? localStorage.getItem('bhasha-language') || 'en'
+        : 'en',
       setLanguage: (lang: string) => {
         if (lang in SUPPORTED_LANGUAGES) {
-          console.log('Language changed to:', lang);
+          console.log('🌐 Language changed to:', lang);
           set({ language: lang });
           localStorage.setItem('bhasha-language', lang);
+          
+          // Trigger browser translation invisibly
+          // User just sees everything translated—they don't know about browser translation
+          if (typeof window !== 'undefined') {
+            console.log('🌍 Triggering browser translation to', lang);
+            triggerBrowserTranslation('en', lang);
+          }
         }
       },
       t: (key: string, fallback?: string) => {
